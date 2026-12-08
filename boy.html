@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rider Partner - Grozec</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f9f9; margin: 0; padding: 0; color: #333; padding-bottom: 70px; }
+        .hidden { display: none !important; }
+        
+        /* Header */
+        .header { background: #2c3e50; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .header h2 { margin: 0; font-size: 18px; color: #3498db; }
+        .logout-btn { background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; }
+        .fix-index-btn { background: #f39c12; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; margin-right: 10px;}
+
+        /* Rider Duty & Order Status Bar */
+        .duty-bar { background: #fff; padding: 10px 15px; border-bottom: 1px solid #e0e6ed; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 58px; z-index: 99; }
+        .duty-meta { display: flex; flex-direction: column; gap: 3px; }
+        .duty-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 20px; width: fit-content; }
+        .pill-on { background: #eafaf1; color: #1e8449; border: 1px solid #abebc6; }
+        .pill-off { background: #fdedec; color: #c0392b; border: 1px solid #f5b7b1; }
+        .order-state-txt { font-size: 11px; font-weight: 700; color: #555; }
+        .order-state-busy { color: #d35400; }
+        .order-state-free { color: #27ae60; }
+
+        .duty-toggle-btn { border: none; padding: 9px 14px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; white-space: nowrap; }
+        .btn-go-online { background: #2ecc71; color: white; }
+        .btn-go-offline { background: #e74c3c; color: white; }
+        .duty-toggle-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        /* Top Tabs */
+        .top-tabs { display: flex; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 116px; z-index: 98;}
+        .tab-btn { flex: 1; text-align: center; padding: 12px; font-weight: bold; color: #555; background: none; border: none; cursor: pointer; border-bottom: 3px solid transparent; transition: 0.2s; }
+        .tab-btn.active { color: #3498db; border-bottom-color: #3498db; background: #ebf5fb; }
+
+        /* Login Screen */
+        .login-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: #fff; padding: 20px; }
+        .login-box { width: 100%; max-width: 400px; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); text-align: center; border-top: 5px solid #3498db; }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-size: 12px; font-weight: bold; color: #555; margin-bottom: 5px; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; outline: none; }
+        .btn-main { background: #3498db; color: white; border: none; padding: 14px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; margin-top: 10px; }
+        
+        /* Content Area */
+        .content-area { padding: 15px; }
+        
+        /* Order Cards */
+        .order-card { background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); padding: 15px; border-left: 5px solid #3498db; margin-bottom: 15px; position: relative;}
+        
+        .o-header { display: flex; justify-content: space-between; border-bottom: 1px dashed #eee; padding-bottom: 10px; margin-bottom: 10px; }
+        .o-id { font-size: 16px; color: #2c3e50; font-weight: 900; }
+        
+        .customer-box { background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #eee; margin-bottom: 15px; }
+        .c-name { font-weight: 900; font-size: 15px; color: #333; margin-bottom: 5px; }
+        .c-address { font-size: 12px; color: #555; line-height: 1.4; margin-bottom: 8px;}
+        .c-gps { font-size: 11px; background: #e8f4f8; padding: 5px 8px; border-radius: 6px; display: inline-block; margin-bottom: 8px; font-weight: bold; }
+        .c-links { display: flex; gap: 10px; }
+        .c-action-link { flex: 1; text-align: center; font-size: 12px; color: white; font-weight: bold; text-decoration: none; padding: 8px; border-radius: 6px; background: #3498db; }
+        .c-action-link.green { background: #2ecc71; }
+
+        .items-box { font-size: 12px; color: #555; margin-bottom: 15px; background: #fff; border: 1px solid #eee; padding: 10px; border-radius: 8px; }
+        
+        .payment-box { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin-bottom: 15px; padding: 10px 0; border-top: 1px dashed #eee; border-bottom: 1px dashed #eee; align-items: center;}
+        
+        /* Action Buttons */
+        .btn-group { display: flex; gap: 10px; }
+        .btn-action { color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 5px; transition: 0.2s;}
+        .btn-action:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-accept { background: #3498db; }
+        .btn-deny { background: #e74c3c; flex: 0.5; }
+        .btn-deliver { background: #2ecc71; }
+
+        /* Earnings Section */
+        .earning-card { background: linear-gradient(135deg, #2980b9, #3498db); color: white; padding: 25px 20px; border-radius: 12px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3); }
+        .earning-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; margin-bottom: 5px; }
+        .earning-amount { font-size: 36px; font-weight: 900; }
+        
+        .filter-box { display: flex; gap: 10px; margin-bottom: 15px; }
+        .filter-box select { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 13px; outline: none; background: #fff; font-weight: bold; color: #555;}
+
+        .earning-item { background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.03); border-left: 4px solid #2ecc71;}
+        .e-id { font-size: 13px; font-weight: 900; color: #333; }
+        .e-date { font-size: 11px; color: #999; margin-top: 3px; }
+        .e-money { font-size: 18px; font-weight: 900; color: #2ecc71; }
+
+        .empty-msg { text-align: center; padding: 40px 20px; font-size: 14px; color: #777; }
+        .loader-msg { text-align: center; padding: 10px; font-size: 12px; color: #3498db; font-weight: bold; display: none; }
+        .credit-msg { text-align: center; padding: 15px; font-size: 12px; color: #e67e22; background: #fdf2e9; border-radius: 8px; border: 1px solid #fae5d3; margin-bottom: 15px;}
+        
+        /* Index UI Box */
+        #indexLinksArea { display:none; background:#fff; padding:15px; margin:15px; border-radius:8px; border:2px solid #e74c3c; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+        #indexLinksArea h3 { margin-top:0; color:#e74c3c; font-size:16px; }
+        .index-link-btn { display:inline-block; background:#3498db; color:white; padding:8px 12px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:12px; margin-top:5px; margin-bottom:10px; }
+    </style>
+</head>
+<body>
+
+    <audio id="orderAlertSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+
+    <div class="login-container" id="loginScreen">
+        <div class="login-box">
+            <h2 style="color:#2c3e50; margin-top:0;">🏍️ Delivery Partner</h2>
+            <p style="font-size:12px; color:#777; margin-bottom:20px;">Login to manage your deliveries</p>
+            <div class="form-group">
+                <label>Registered Mobile Number</label>
+                <input type="tel" id="loginPhone" placeholder="10-digit number">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPass" placeholder="Enter password">
+            </div>
+            <div id="loginError" style="color:red; font-size:12px; font-weight:bold; margin-top:5px;"></div>
+            <button class="btn-main" onclick="handleLogin()">Login to Rider App</button>
+        </div>
+    </div>
+
+    <div id="mainScreen" class="hidden">
+        
+        <div class="header">
+            <div>
+                <h2 id="riderNameDisplay">Rider Name</h2>
+                <div style="font-size:10px; opacity:0.8; color:#ecf0f1;">Grozec Delivery Panel</div>
+            </div>
+            <div>
+                <button class="fix-index-btn" onclick="forceIndexError()"><i class="fas fa-tools"></i> Fix Index</button>
+                <button class="logout-btn" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+
+        <!-- Rider ON/OFF + Active Order Status Bar -->
+        <div class="duty-bar">
+            <div class="duty-meta">
+                <span id="dutyBadge" class="duty-pill pill-on"><i class="fas fa-circle"></i> ID ON (Online)</span>
+                <span id="orderWorkState" class="order-state-txt order-state-free">Order Status: Free / Waiting</span>
+            </div>
+            <button id="dutyToggleBtn" class="duty-toggle-btn btn-go-offline" onclick="toggleRiderDuty()">
+                <i class="fas fa-power-off"></i> Turn OFF
+            </button>
+        </div>
+
+        <div id="indexLinksArea"></div>
+
+        <div class="top-tabs">
+            <button class="tab-btn active" onclick="switchTab('deliveries', this)"><i class="fas fa-motorcycle"></i> Deliveries</button>
+            <button class="tab-btn" onclick="switchTab('earnings', this)"><i class="fas fa-wallet"></i> Earnings</button>
+        </div>
+
+        <div class="content-area">
+            
+            <div id="view-deliveries">
+                <div id="deliveriesList">
+                    <div class="empty-msg">Checking assigned orders...</div>
+                </div>
+                <div id="scrollLoader" class="loader-msg"><i class="fas fa-spinner fa-spin"></i> Loading more tasks...</div>
+            </div>
+
+            <div id="view-earnings" class="hidden">
+                <div class="earning-card">
+                    <div class="earning-title">Earnings (Loaded Data)</div>
+                    <div class="earning-amount" id="totalEarningDisplay">₹0</div>
+                    <div style="font-size:10px; margin-top:5px; opacity:0.8; font-weight:bold;">Total sum of the filter applied below</div>
+                </div>
+
+                <div class="filter-box">
+                    <select id="earningFilter" onchange="resetAndFetchEarnings()">
+                        <option value="" selected disabled>-- Select Date Filter --</option>
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                    </select>
+                </div>
+
+                <div id="earnCreditMsg" class="credit-msg"><i class="fas fa-shield-alt"></i> Select a filter to load your kamai data. This saves system credits.</div>
+
+                <div id="earningsList"></div>
+                <div id="earnScrollLoader" class="loader-msg"><i class="fas fa-spinner fa-spin"></i> Loading older earnings...</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, query, where, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCnqH9wLJ7ff6e6RE7zGye-3lNLYWW1MSI",
+            authDomain: "grozec-new.firebaseapp.com",
+            projectId: "grozec-new",
+            storageBucket: "grozec-new.firebasestorage.app",
+            messagingSenderId: "368959152765",
+            appId: "1:368959152765:web:17f96ff5f334bc8925c714"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let currentRiderSession = JSON.parse(localStorage.getItem('grozec_rider_session'));
+        let deliveriesUnsubscribe = null;
+        let partnerDocUnsubscribe = null;
+        let knownOrderIds = new Set();
+        let isRiderOnline = true;
+        let hasActiveAcceptedOrder = false;
+        
+        let taskLimit = 3; 
+        let earnLimit = 5; 
+        let isFetchingMore = false;
+        let isFetchingEarn = false;
+
+        window.onload = function() {
+            if(currentRiderSession && currentRiderSession.role === 'delivery') {
+                showMainScreen();
+            }
+        }
+
+        window.handleLogin = async function() {
+            const phone = document.getElementById('loginPhone').value.trim();
+            const pass = document.getElementById('loginPass').value.trim();
+            const errorBox = document.getElementById('loginError');
+            
+            if(!phone || !pass) return errorBox.innerText = "Please fill all fields";
+            errorBox.innerText = "Verifying Rider...";
+
+            try {
+                const q = query(collection(db, "partners"), where("phone", "==", phone), where("password", "==", pass), where("role", "==", "delivery"));
+                const snap = await getDocs(q);
+                
+                if(snap.empty) {
+                    errorBox.innerText = "Invalid Mobile or Password!";
+                } else {
+                    const riderData = snap.docs[0].data();
+                    currentRiderSession = { id: snap.docs[0].id, ...riderData };
+                    localStorage.setItem('grozec_rider_session', JSON.stringify(currentRiderSession));
+                    errorBox.innerText = "";
+                    showMainScreen();
+                }
+            } catch (error) { errorBox.innerText = "Error: " + error.message; }
+        }
+
+        window.handleLogout = function() {
+            localStorage.removeItem('grozec_rider_session');
+            currentRiderSession = null;
+            if(deliveriesUnsubscribe) deliveriesUnsubscribe();
+            if(partnerDocUnsubscribe) partnerDocUnsubscribe();
+            document.getElementById('mainScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+        }
+
+        function showMainScreen() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainScreen').classList.remove('hidden');
+            document.getElementById('riderNameDisplay').innerText = currentRiderSession.name;
+            
+            document.getElementById('orderAlertSound').load();
+            startPartnerStatusListener();
+            startDeliveryListener();
+        }
+
+        // ================= RIDER ID ON / OFF & ADMIN SYNC =================
+        function startPartnerStatusListener() {
+            if (!currentRiderSession || !currentRiderSession.id) return;
+            if (partnerDocUnsubscribe) partnerDocUnsubscribe();
+
+            const partnerRef = doc(db, "partners", currentRiderSession.id);
+            partnerDocUnsubscribe = onSnapshot(partnerRef, (docSnap) => {
+                if (!docSnap.exists()) return;
+                const data = docSnap.data();
+                isRiderOnline = (data.isOnline !== undefined) ? Boolean(data.isOnline) : (data.active !== false);
+                currentRiderSession = { ...currentRiderSession, ...data };
+                localStorage.setItem('grozec_rider_session', JSON.stringify(currentRiderSession));
+                renderDutyUI();
+            });
+        }
+
+        function renderDutyUI() {
+            const badge = document.getElementById('dutyBadge');
+            const toggleBtn = document.getElementById('dutyToggleBtn');
+            const workState = document.getElementById('orderWorkState');
+
+            if (isRiderOnline) {
+                badge.className = 'duty-pill pill-on';
+                badge.innerHTML = '<i class="fas fa-circle"></i> ID ON (Online)';
+                toggleBtn.className = 'duty-toggle-btn btn-go-offline';
+                toggleBtn.innerHTML = '<i class="fas fa-power-off"></i> Turn OFF';
+            } else {
+                badge.className = 'duty-pill pill-off';
+                badge.innerHTML = '<i class="fas fa-circle"></i> ID OFF (Offline)';
+                toggleBtn.className = 'duty-toggle-btn btn-go-online';
+                toggleBtn.innerHTML = '<i class="fas fa-power-off"></i> Turn ON';
+            }
+
+            if (hasActiveAcceptedOrder) {
+                workState.className = 'order-state-txt order-state-busy';
+                workState.innerHTML = '<i class="fas fa-box-open"></i> Order Status: On Order (Accepted / Not Delivered Yet)';
+            } else {
+                workState.className = 'order-state-txt order-state-free';
+                workState.innerHTML = '<i class="fas fa-check-circle"></i> Order Status: Free (No Pending Delivery)';
+            }
+        }
+
+        window.toggleRiderDuty = async function() {
+            if (!currentRiderSession || !currentRiderSession.id) return;
+            const nextOnline = !isRiderOnline;
+
+            if (!nextOnline && hasActiveAcceptedOrder) {
+                const proceed = confirm("Aapka ek order abhi delivery ke liye pending hai. Kya aap phir bhi ID OFF karna chahte hain?");
+                if (!proceed) return;
+            }
+
+            const btn = document.getElementById('dutyToggleBtn');
+            btn.disabled = true;
+
+            try {
+                const partnerRef = doc(db, "partners", currentRiderSession.id);
+                const nextDutyStatus = !nextOnline
+                    ? "Offline"
+                    : (hasActiveAcceptedOrder ? "On Order" : "Online / Free");
+
+                await updateDoc(partnerRef, {
+                    isOnline: nextOnline,
+                    active: nextOnline,
+                    dutyStatus: nextDutyStatus,
+                    lastStatusUpdatedAt: new Date().toISOString()
+                });
+            } catch (e) {
+                alert("Status update error: " + e.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function syncRiderWorkState(ordersList) {
+            if (!currentRiderSession || !currentRiderSession.id) return;
+
+            const activeAccepted = ordersList.find(o => o.status === "Rider Accepted" || o.status === "Picked Up");
+            hasActiveAcceptedOrder = Boolean(activeAccepted);
+            renderDutyUI();
+
+            try {
+                const partnerRef = doc(db, "partners", currentRiderSession.id);
+                const computedStatus = !isRiderOnline
+                    ? "Offline"
+                    : (hasActiveAcceptedOrder ? "On Order" : "Online / Free");
+
+                await updateDoc(partnerRef, {
+                    onOrder: hasActiveAcceptedOrder,
+                    activeOrderId: activeAccepted ? activeAccepted.id : "",
+                    dutyStatus: computedStatus
+                });
+            } catch (e) {
+                console.log("Work state sync error:", e);
+            }
+        }
+
+        window.forceIndexError = async function() {
+            const linkArea = document.getElementById('indexLinksArea');
+            linkArea.innerHTML = '<h3>⚠️ Action Required: Create Missing Indexes</h3><p style="font-size:12px; color:#555;">Click the buttons below to create the required Firebase indexes. They will open in a new tab.</p>';
+            linkArea.style.display = 'block';
+            let foundError = false;
+            
+            function extractFirebaseUrl(errMsg) {
+                let match = errMsg.match(/(https:\/\/console\.firebase\.google\.com[^\s]+)/);
+                return match ? match[0] : null;
+            }
+
+            try {
+                const q1 = query(collection(db, "orders"), where("deliveryBoyId", "==", currentRiderSession.id), where("status", "in", ["Delivery Boy Assigned", "Rider Accepted", "Picked Up"]), orderBy("createdAt", "desc"));
+                await getDocs(q1);
+            } catch(e) {
+                let url = extractFirebaseUrl(e.message);
+                if(url) {
+                    linkArea.innerHTML += `<div><strong>Live Deliveries Index:</strong><br><a href="${url}" target="_blank" class="index-link-btn">👉 Create Deliveries Index</a></div>`;
+                    foundError = true;
+                }
+            }
+
+            try {
+                let s = new Date().toISOString();
+                const q2 = query(collection(db, "orders"), where("deliveryBoyId", "==", currentRiderSession.id), where("status", "in", ["Delivered", "Order Complete"]), where("createdAt", ">=", s), where("createdAt", "<=", s), orderBy("createdAt", "desc"));
+                await getDocs(q2);
+            } catch(e) {
+                let url = extractFirebaseUrl(e.message);
+                if(url) {
+                    linkArea.innerHTML += `<div><strong>Earnings Index:</strong><br><a href="${url}" target="_blank" class="index-link-btn">👉 Create Earnings Index</a></div>`;
+                    foundError = true;
+                }
+            }
+
+            if(!foundError) {
+                linkArea.innerHTML = `<h3 style="color:#2ecc71;">✅ All indexes are working perfectly!</h3><button onclick="document.getElementById('indexLinksArea').style.display='none'" style="padding:5px; cursor:pointer;">Close</button>`;
+            }
+        }
+
+        window.switchTab = function(tabName, btn) {
+            document.getElementById('view-deliveries').classList.add('hidden');
+            document.getElementById('view-earnings').classList.add('hidden');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            btn.classList.add('active');
+        }
+
+        window.addEventListener('scroll', () => {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 20) {
+                if (!document.getElementById('view-deliveries').classList.contains('hidden')) {
+                    if (!isFetchingMore) {
+                        isFetchingMore = true;
+                        taskLimit += 3;
+                        document.getElementById('scrollLoader').style.display = 'block';
+                        startDeliveryListener();
+                    }
+                }
+                else if (!document.getElementById('view-earnings').classList.contains('hidden')) {
+                    const filter = document.getElementById('earningFilter').value;
+                    if (filter && !isFetchingEarn) {
+                        isFetchingEarn = true;
+                        earnLimit += 5;
+                        document.getElementById('earnScrollLoader').style.display = 'block';
+                        fetchEarnings();
+                    }
+                }
+            }
+        });
+
+        function triggerAlarm() {
+            const audio = document.getElementById('orderAlertSound');
+            audio.play().catch(e => console.log("Audio block:", e));
+        }
+
+        function startDeliveryListener() {
+            const listArea = document.getElementById('deliveriesList');
+            
+            if (deliveriesUnsubscribe) deliveriesUnsubscribe();
+
+            const q = query(
+                collection(db, "orders"), 
+                where("deliveryBoyId", "==", currentRiderSession.id),
+                where("status", "in", ["Delivery Boy Assigned", "Rider Accepted", "Picked Up"]),
+                orderBy("createdAt", "desc"),
+                limit(taskLimit)
+            );
+            
+            deliveriesUnsubscribe = onSnapshot(q, (snap) => {
+                listArea.innerHTML = '';
+                let hasNew = false;
+                let loadedOrders = [];
+
+                snap.forEach(docSnap => {
+                    loadedOrders.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                syncRiderWorkState(loadedOrders);
+
+                if(loadedOrders.length === 0) {
+                    listArea.innerHTML = '<div class="empty-msg"><i class="fas fa-motorcycle" style="font-size:40px; color:#ddd; margin-bottom:15px; display:block;"></i>No active deliveries assigned to you yet.</div>';
+                    isFetchingMore = false;
+                    document.getElementById('scrollLoader').style.display = 'none';
+                    return;
+                }
+
+                loadedOrders.forEach(order => {
+                    if (order.status === "Delivery Boy Assigned" && !knownOrderIds.has(order.id)) {
+                        knownOrderIds.add(order.id);
+                        hasNew = true;
+                    }
+
+                    listArea.innerHTML += createOrderHTML(order);
+                });
+
+                if(hasNew && isRiderOnline) triggerAlarm();
+
+                isFetchingMore = false;
+                document.getElementById('scrollLoader').style.display = 'none';
+            }, (error) => {
+                if(error.message.includes("requires an index")) {
+                    listArea.innerHTML = `<div class="empty-msg" style="color:red;"><b>Index Required!</b><br>Click the "Fix Index" button at the top to generate links.</div>`;
+                }
+            });
+        }
+
+        // ================= SHOP LEVEL PICKUP LOGIC =================
+        window.pickUpShopItems = async function(orderId, indicesArray) {
+            try {
+                const orderRef = doc(db, "orders", orderId);
+                const orderSnap = await getDoc(orderRef);
+                if (!orderSnap.exists()) return;
+                
+                let orderData = orderSnap.data();
+                let updatedItems = [...orderData.items];
+                
+                // 1. Is shop ke saare items ko ek sath 'Picked Up' mark karo
+                indicesArray.forEach(idx => {
+                    updatedItems[idx].status = "Picked Up";
+                });
+                
+                // 2. Check karo ki kya SARE items pick ho gaye?
+                let allPicked = updatedItems.every(i => !i.forwarded || i.status === "Picked Up");
+                let newMainStatus = allPicked ? "Picked Up" : orderData.status;
+
+                // 3. Main order update karo
+                await updateDoc(orderRef, {
+                    items: updatedItems,
+                    status: newMainStatus
+                });
+
+                // 4. Shop_tasks update karo (Taaki shop ki earning jud jaye)
+                const q = query(collection(db, "shop_tasks"), where("orderId", "==", orderId));
+                const shopTasksSnap = await getDocs(q);
+                
+                shopTasksSnap.forEach(async (taskDoc) => {
+                    let taskData = taskDoc.data();
+                    let hasOverlap = taskData.itemIndices && indicesArray.some(idx => taskData.itemIndices.includes(idx));
+                    
+                    if (hasOverlap) {
+                        let shopAllPicked = taskData.itemIndices.every(idx => updatedItems[idx].status === "Picked Up");
+                        if (shopAllPicked && taskData.status !== "Picked Up") {
+                            await updateDoc(doc(db, "shop_tasks", taskDoc.id), { status: "Picked Up" });
+                        }
+                    }
+                });
+
+                if(allPicked) {
+                    alert("Awesome! All shops picked up. Now you can Deliver the order.");
+                } else {
+                    alert("Items picked from this shop!");
+                }
+            } catch(e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        function createOrderHTML(order) {
+            let shortId = order.id.substring(order.id.length - 4).toUpperCase();
+            
+            let actionBtns = '';
+            let statusText = '';
+            
+            // Items ko Shop ke hisaab se group karna
+            let shopGroups = {};
+            order.items.forEach((i, index) => {
+                let sName = i.shopName || "Unknown Shop";
+                if(!shopGroups[sName]) shopGroups[sName] = [];
+                shopGroups[sName].push({ item: i, index: index });
+            });
+
+            let itemsStr = "";
+            for (let shop in shopGroups) {
+                let groupItems = shopGroups[shop];
+                let isShopPicked = groupItems.every(g => g.item.status === "Picked Up");
+                
+                let shopActionBtn = "";
+                if (order.status === "Rider Accepted") {
+                    if (isShopPicked) {
+                        shopActionBtn = `<span style="color:#2ecc71; font-size:11px; font-weight:bold;">✅ Picked from ${shop}</span>`;
+                    } else {
+                        let isShopReady = groupItems.every(g => g.item.status === "Ready for Pickup" || g.item.status === "Picked Up");
+                        
+                        if (isShopReady) {
+                            let indices = JSON.stringify(groupItems.map(g => g.index));
+                            shopActionBtn = `<button onclick="pickUpShopItems('${order.id}', ${indices})" style="background:#9b59b6; color:white; border:none; padding:4px 10px; border-radius:4px; font-size:10px; font-weight:bold; cursor:pointer;">Pick Up</button>`;
+                        } else {
+                            shopActionBtn = `<button disabled style="background:#bdc3c7; color:white; border:none; padding:4px 10px; border-radius:4px; font-size:10px; font-weight:bold; cursor:not-allowed;">Waiting for Shop...</button>`;
+                        }
+                    }
+                }
+
+                itemsStr += `<div style="background:#fdfdfd; border:1px solid #e0e0e0; border-radius:6px; margin-bottom:10px; padding:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ddd; padding-bottom:5px; margin-bottom:5px;">
+                        <strong style="color:#2980b9; font-size:13px;"><i class="fas fa-store"></i> ${shop}</strong>
+                        ${shopActionBtn}
+                    </div>`;
+                
+                groupItems.forEach(g => {
+                    itemsStr += `<div style="font-size:11px; color:#555; padding:3px 0;">
+                        <span style="font-weight:bold;">${g.item.qty}x</span> ${g.item.name} 
+                        <span style="color:#999; font-size:9px;">(${g.item.status || 'Pending'})</span>
+                    </div>`;
+                });
+                itemsStr += `</div>`;
+            }
+
+            let mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address.gps || order.address.manual)}`;
+
+            if(order.status === "Delivery Boy Assigned") {
+                statusText = '<span style="color:#e67e22;"><i class="fas fa-bell"></i> New Task Assigned</span>';
+                actionBtns = `
+                    <div class="btn-group">
+                        <button class="btn-action btn-accept" onclick="updateOrderStatus('${order.id}', 'Rider Accepted', this)"><i class="fas fa-thumbs-up"></i> Accept</button>
+                        <button class="btn-action btn-deny" onclick="denyOrder('${order.id}', this)"><i class="fas fa-times"></i> Deny</button>
+                    </div>`;
+            } 
+            else if(order.status === "Rider Accepted") {
+                statusText = '<span style="color:#9b59b6;"><i class="fas fa-store"></i> Pick up each item from shops</span>';
+                actionBtns = `<div style="text-align:center; color:#9b59b6; font-size:12px; font-weight:bold; padding:10px; background:#f5eef8; border-radius:6px;">Please click 'Pick Up' next to each shop above.</div>`;
+            }
+            else if(order.status === "Picked Up") {
+                statusText = '<span style="color:#3498db;"><i class="fas fa-route"></i> Deliver to Customer</span>';
+                actionBtns = `<button class="btn-action btn-deliver" onclick="updateOrderStatus('${order.id}', 'Delivered', this)"><i class="fas fa-check-circle"></i> Mark as Delivered</button>`;
+            }
+
+            return `
+                <div class="order-card">
+                    <div class="o-header">
+                        <span class="o-id">#${shortId}</span>
+                        <div style="font-size:12px; font-weight:bold;">${statusText}</div>
+                    </div>
+                    
+                    <div class="customer-box">
+                        <div class="c-name">${order.userName}</div>
+                        <div class="c-address"><i class="fas fa-home" style="color:#95a5a6;"></i> ${order.address.manual}</div>
+                        ${order.address.gps ? `<div class="c-gps"><i class="fas fa-crosshairs" style="color:#e74c3c;"></i> GPS: ${order.address.gps.substring(0,35)}...</div>` : ''}
+                        
+                        <div class="c-links">
+                            <a href="tel:${order.userPhone}" class="c-action-link green"><i class="fas fa-phone-alt"></i> Call</a>
+                            <a href="${mapLink}" target="_blank" class="c-action-link"><i class="fas fa-map-marker-alt"></i> Map</a>
+                        </div>
+                    </div>
+
+                    <div class="items-box">
+                        <strong>Items to Deliver:</strong><br>
+                        ${itemsStr}
+                    </div>
+                    
+                    <div class="payment-box">
+                        <span style="color:#555;">Collect Cash (COD):</span>
+                        <span style="color:#2ecc71; font-size:18px;">₹${order.totalAmount}</span>
+                    </div>
+                    
+                    ${actionBtns}
+                </div>
+            `;
+        }
+
+        // ================= GENERAL STATUS SYNC (FIXED) =================
+        window.updateOrderStatus = async function(orderId, newStatus, btnElem) {
+            if(newStatus === 'Delivered') {
+                if(!confirm("Are you sure you have collected the cash and delivered the items?")) return;
+            }
+
+            btnElem.disabled = true;
+            btnElem.innerText = "Updating...";
+
+            try {
+                const orderRef = doc(db, "orders", orderId);
+
+                if (newStatus === 'Delivered') {
+                    const orderSnap = await getDoc(orderRef);
+                    if (orderSnap.exists()) {
+                        let orderData = orderSnap.data();
+                        let updatedItems = orderData.items.map(item => {
+                            return { ...item, status: newStatus };
+                        });
+                        await updateDoc(orderRef, { 
+                            status: newStatus,
+                            items: updatedItems 
+                        });
+                    }
+                } else {
+                    // Rider Accepted ke time items ka status overwrite nahi hoga
+                    await updateDoc(orderRef, { status: newStatus });
+                }
+
+                if(newStatus === 'Delivered') {
+                    alert("Awesome! Delivery Complete. Kamai added to your account.");
+                } else {
+                    alert("Order Accepted!");
+                }
+            } catch(e) { 
+                alert("Error: " + e.message); 
+                btnElem.disabled = false;
+                btnElem.innerText = "Try Again";
+            }
+        }
+
+        // ================= RIDER DENY LOGIC (FIXED) =================
+        window.denyOrder = async function(orderId, btnElem) {
+            if(!confirm("Are you sure you want to deny this order? It will go back to Admin.")) return;
+            
+            btnElem.disabled = true;
+            btnElem.innerText = "Denying...";
+
+            try {
+                const orderRef = doc(db, "orders", orderId);
+                // Items ka status touch nahi karna hai taaki shop ka ready status safe rahe
+                await updateDoc(orderRef, { 
+                    deliveryBoyId: "", 
+                    deliveryBoyName: "", 
+                    deliveryBoyPhone: "", 
+                    riderEarning: 0,
+                    status: "Rider Denied", 
+                    rejectedByRider: currentRiderSession.name
+                });
+            } catch(e) { 
+                alert("Error: " + e.message);
+                btnElem.disabled = false;
+                btnElem.innerText = "Deny";
+            }
+        }
+
+        function getDateFilterRange(type) {
+            let start = new Date(); let end = new Date();
+            start.setHours(0,0,0,0); end.setHours(23,59,59,999);
+            if(type === 'yesterday') { start.setDate(start.getDate()-1); end.setDate(end.getDate()-1); }
+            else if(type === 'week') { start.setDate(start.getDate()-7); }
+            else if(type === 'month') { start.setDate(1); }
+            return { s: start.toISOString(), e: end.toISOString() };
+        }
+
+        window.resetAndFetchEarnings = function() {
+            earnLimit = 5;
+            document.getElementById('earnCreditMsg').style.display = 'none';
+            document.getElementById('earningsList').innerHTML = '';
+            fetchEarnings();
+        }
+
+        window.fetchEarnings = async function() {
+            const filter = document.getElementById('earningFilter').value;
+            const historyArea = document.getElementById('earningsList');
+            const loader = document.getElementById('earnScrollLoader');
+            
+            if(!filter) return;
+
+            if(earnLimit === 5) historyArea.innerHTML = '<div class="empty-msg"><i class="fas fa-spinner fa-spin"></i> Fetching records...</div>';
+            
+            let dates = getDateFilterRange(filter);
+            
+            try {
+                const q = query(
+                    collection(db, "orders"),
+                    where("deliveryBoyId", "==", currentRiderSession.id),
+                    where("status", "in", ["Delivered", "Order Complete"]),
+                    where("createdAt", ">=", dates.s),
+                    where("createdAt", "<=", dates.e),
+                    orderBy("createdAt", "desc"),
+                    limit(earnLimit)
+                );
+                
+                const snap = await getDocs(q);
+                let totalLoadedKamai = 0;
+                
+                if(snap.empty && earnLimit === 5) {
+                    historyArea.innerHTML = '<div class="empty-msg">No deliveries completed in this period.</div>';
+                    document.getElementById('totalEarningDisplay').innerText = `₹0`;
+                    loader.style.display = 'none';
+                    isFetchingEarn = false;
+                    return;
+                }
+
+                historyArea.innerHTML = ''; 
+
+                snap.forEach(docSnap => {
+                    const o = docSnap.data();
+                    let shortId = docSnap.id.substring(docSnap.id.length - 4).toUpperCase();
+                    let myKamai = o.riderEarning || 0;
+                    totalLoadedKamai += myKamai;
+                    
+                    let dStr = new Date(o.createdAt).toLocaleDateString('en-IN', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+                    
+                    historyArea.innerHTML += `
+                        <div class="earning-item">
+                            <div>
+                                <div class="e-id">Order #${shortId}</div>
+                                <div class="e-date">${dStr}</div>
+                            </div>
+                            <div class="e-money">+₹${myKamai}</div>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('totalEarningDisplay').innerText = `₹${totalLoadedKamai}`;
+                
+                loader.style.display = snap.docs.length < earnLimit ? 'none' : 'block';
+                isFetchingEarn = false;
+
+            } catch(e) {
+                if(e.message.includes("requires an index")) {
+                    historyArea.innerHTML = `<div class="empty-msg" style="color:red; font-weight:bold;">Index Error: Click "Fix Index" button above and generate the link.</div>`;
+                } else {
+                    historyArea.innerHTML = `<div class="empty-msg" style="color:red;">Error: ${e.message}</div>`;
+                }
+                isFetchingEarn = false;
+                loader.style.display = 'none';
+            }
+        }
+
+    </script>
+</body>
+</html>
