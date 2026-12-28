@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #f4f7f6; margin: 0; padding: 0; color: #333; padding-bottom: 70px; }
+        body { background-color: #f4f7f6; margin: 0; padding: 0; color: #333; padding-bottom: 85px; overflow-anchor: none; }
         .hidden { display: none !important; }
         
         /* Header */
@@ -49,10 +49,13 @@
         .o-header { display: flex; justify-content: space-between; border-bottom: 1px dashed #eee; padding-bottom: 10px; margin-bottom: 10px; }
         .o-id { font-size: 14px; color: #1a4d2e; font-weight: 900; }
         .o-time { font-size: 11px; color: #777; font-weight: bold; }
+
+        .special-instr-box { background: #fffde7; border: 1px solid #f59e0b; color: #78350f; padding: 8px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; margin-bottom: 10px; line-height: 1.4; }
         
         .items-list { font-size: 13px; margin-bottom: 15px; background: #f9f9f9; padding: 10px; border-radius: 6px; border: 1px solid #eee; }
-        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eaeaea; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eaeaea; }
         .item-row:last-child { border-bottom: none; }
+        .item-thumb { width: 40px; height: 40px; object-fit: contain; border-radius: 5px; border: 1px solid #ddd; background: #fff; flex-shrink: 0; }
         .item-name { font-weight: bold; color: #333; font-size: 14px; }
         
         .o-earning-total { text-align: right; font-size: 15px; font-weight: 900; color: #1a4d2e; margin-bottom: 15px; }
@@ -63,17 +66,27 @@
         button:disabled { opacity: 0.6; cursor: not-allowed; }
 
         /* Earnings Section */
-        .earning-card { background: linear-gradient(135deg, #1a4d2e, #7ac142); color: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 10px rgba(122,193,66,0.3); }
+        .earning-card { background: linear-gradient(135deg, #1a4d2e, #7ac142); color: white; padding: 20px; border-radius: 12px; margin-bottom: 15px; text-align: center; box-shadow: 0 4px 10px rgba(122,193,66,0.3); }
         .earning-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; margin-bottom: 5px; }
         .earning-amount { font-size: 32px; font-weight: 900; }
-        
+
         .filter-box { display: flex; gap: 10px; margin-bottom: 15px; }
         .filter-box select { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; outline: none; font-weight:bold;}
 
-        .earning-item { background: white; padding: 12px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #eee; }
-        .e-id { font-size: 12px; font-weight: bold; color: #555; }
-        .e-date { font-size: 10px; color: #999; }
-        .e-money { font-size: 15px; font-weight: 900; color: #1a4d2e; }
+        /* Order Details Cards inside Earnings */
+        .earning-card-item { background: white; padding: 13px; border-radius: 10px; margin-bottom: 12px; border: 1px solid #e5e7eb; border-left: 4px solid #1a4d2e; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+        .e-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; border-bottom: 1px dashed #eee; padding-bottom: 8px; margin-bottom: 8px; }
+        .e-id { font-size: 13.5px; font-weight: 900; color: #1a4d2e; }
+        .e-date { font-size: 11px; color: #888; margin-top: 2px; }
+        .e-badge { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 12px; background: #e8f5e9; color: #2e7d32; }
+        .e-items-box { background: #f9fafb; border: 1px solid #eee; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+        .e-item-line { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #ececec; font-size: 12px; }
+        .e-item-line:last-child { border-bottom: none; }
+        .e-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+        .e-money { font-size: 16px; font-weight: 900; color: #1a4d2e; }
+
+        #earningsList { min-height: 160px; transition: opacity 0.15s ease; }
+        #earningsList.loading { opacity: 0.65; }
 
         .empty-msg { text-align: center; padding: 40px 20px; font-size: 14px; color: #777; }
         .loader-msg { text-align: center; padding: 10px; font-size: 12px; color: #f39c12; font-weight: bold; display: none; }
@@ -146,17 +159,17 @@
                 <div class="filter-box">
                     <select id="earningFilter" onchange="resetAndFetchEarnings()">
                         <option value="" selected disabled>-- Select Date Filter --</option>
-                        <option value="today">Today</option>
-                        <option value="yesterday">Yesterday</option>
-                        <option value="week">This Week</option>
-                        <option value="month">This Month</option>
+                        <option value="today">Today (आज)</option>
+                        <option value="yesterday">Yesterday (कल)</option>
+                        <option value="week">This Week (इस हफ्ते)</option>
+                        <option value="month">This Month (इस महीने)</option>
                     </select>
                 </div>
                 
                 <div id="earnCreditMsg" class="credit-msg"><i class="fas fa-shield-alt"></i> Select a filter to load data. This saves system credits.</div>
 
                 <div id="earningsList"></div>
-                <div id="earnScrollLoader" class="loader-msg"><i class="fas fa-spinner fa-spin"></i> Loading older earnings...</div>
+                <div id="earnScrollLoader" class="loader-msg"><i class="fas fa-spinner fa-spin"></i> Loading older orders...</div>
             </div>
 
         </div>
@@ -178,17 +191,40 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
+        const FALLBACK_IMG = 'https://via.placeholder.com/60?text=Item';
         let currentShopSession = JSON.parse(localStorage.getItem('grozec_shop_session'));
         let knownOrderIds = new Set(); 
         let isShopOnline = true;
         
         let taskLimit = 3; 
         let earnLimit = 5; 
+        let hasMoreEarnings = true;
         
         let isFetchingMore = false;
         let isFetchingEarn = false;
+        let scrollDebounce = null;
         let tasksUnsubscribe = null;
         let shopDocUnsubscribe = null;
+
+        function escapeHtml(str = '') {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getTaskInstructions(task) {
+            if (!task) return '';
+            const val = task.specialInstructions ?? task.specialInstruction ?? task.instructions ?? '';
+            return String(val || '').trim();
+        }
+
+        function getItemUnitRate(item) {
+            const cost = Number(item?.cost || 0);
+            const price = Number(item?.price || 0);
+            return cost > 0 ? cost : price;
+        }
 
         window.onload = function() {
             if(currentShopSession && currentShopSession.role === 'shop') {
@@ -239,7 +275,6 @@
             startOrderListener();
         }
 
-        // ================= SHOP ID ON / OFF LOGIC =================
         function startShopStatusListener() {
             if (!currentShopSession || !currentShopSession.id) return;
             if (shopDocUnsubscribe) shopDocUnsubscribe();
@@ -297,10 +332,16 @@
             
             document.getElementById(`view-${tabName}`).classList.remove('hidden');
             btn.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'instant' });
         }
 
         window.addEventListener('scroll', () => {
-            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 20) {
+            clearTimeout(scrollDebounce);
+            scrollDebounce = setTimeout(() => {
+                const docEl = document.documentElement;
+                const nearBottom = (window.innerHeight + window.scrollY) >= (docEl.scrollHeight - 140);
+                if (!nearBottom) return;
+
                 if (!document.getElementById('view-orders').classList.contains('hidden')) {
                     if (!isFetchingMore) {
                         isFetchingMore = true;
@@ -308,18 +349,17 @@
                         document.getElementById('scrollLoader').style.display = 'block';
                         startOrderListener();
                     }
-                }
-                else if (!document.getElementById('view-earnings').classList.contains('hidden')) {
+                } else if (!document.getElementById('view-earnings').classList.contains('hidden')) {
                     const filter = document.getElementById('earningFilter').value;
-                    if (filter && !isFetchingEarn) {
+                    if (filter && hasMoreEarnings && !isFetchingEarn) {
                         isFetchingEarn = true;
                         earnLimit += 5;
                         document.getElementById('earnScrollLoader').style.display = 'block';
                         fetchEarnings();
                     }
                 }
-            }
-        });
+            }, 140);
+        }, { passive: true });
 
         function triggerOrderAlarm() {
             const audio = document.getElementById('orderAlertSound');
@@ -328,7 +368,6 @@
 
         function startOrderListener() {
             const listArea = document.getElementById('ordersList');
-            
             if (tasksUnsubscribe) tasksUnsubscribe();
 
             const q = query(
@@ -360,7 +399,6 @@
                 });
 
                 if(hasNewOrder) triggerOrderAlarm();
-                
                 isFetchingMore = false;
                 document.getElementById('scrollLoader').style.display = 'none';
             });
@@ -369,19 +407,23 @@
         function createOrderHTML(task) {
             let itemsHtml = '';
             let totalOrderEarning = 0;
+            const instr = getTaskInstructions(task);
 
-            task.items.forEach(i => {
-                let costPrice = i.cost || 0; 
-                let itemTotalCost = costPrice * i.qty;
+            (task.items || []).forEach(i => {
+                const unitRate = getItemUnitRate(i);
+                const qty = Number(i.qty || 1);
+                const itemTotalCost = unitRate * qty;
                 totalOrderEarning += itemTotalCost;
+                const imgSrc = escapeHtml(i.imageUrl || FALLBACK_IMG);
 
                 itemsHtml += `
                     <div class="item-row">
-                        <div>
-                            <div class="item-name">${i.qty}x ${i.name}</div>
-                            <div style="font-size:11px; color:#777;">Size: ${i.variant}</div>
+                        <img src="${imgSrc}" class="item-thumb" onerror="this.src='${FALLBACK_IMG}'" alt="img">
+                        <div style="flex:1;">
+                            <div class="item-name">${qty}x ${escapeHtml(i.name)}</div>
+                            <div style="font-size:11px; color:#777;">Size: ${escapeHtml(i.variant || '')} • Rate: ₹${unitRate}</div>
                         </div>
-                        <div style="font-size:13px; font-weight:bold; color:#555;">₹${itemTotalCost}</div>
+                        <div style="font-size:13px; font-weight:bold; color:#555;">₹${Math.round(itemTotalCost)}</div>
                     </div>
                 `;
             });
@@ -411,17 +453,18 @@
             return `
                 <div class="order-card ${cardClass}">
                     <div class="o-header">
-                        <span class="o-id">Order #${task.shortId}</span>
-                        <span class="o-time">${timeStr}</span>
+                        <span class="o-id">Order #${escapeHtml(task.shortId || '')}</span>
+                        <span class="o-time">${escapeHtml(timeStr)}</span>
                     </div>
                     <div style="font-size:12px; font-weight:bold; margin-bottom:8px;">
                         ${statusText}
                     </div>
+                    ${instr ? `<div class="special-instr-box"><i class="fas fa-comment-dots"></i> विशेष निर्देश: ${escapeHtml(instr)}</div>` : ''}
                     
                     <div style="font-size:11px; color:#555; margin-bottom:5px; text-transform:uppercase; font-weight:bold;">Items:</div>
                     <div class="items-list">${itemsHtml}</div>
                     
-                    <div class="o-earning-total">Earning on Pickup: ₹${totalOrderEarning}</div>
+                    <div class="o-earning-total">Earning on Pickup: ₹${Math.round(totalOrderEarning)}</div>
                     
                     ${actionButtons}
                 </div>
@@ -439,11 +482,11 @@
                 const mainOrderSnap = await getDoc(mainOrderRef);
 
                 if(mainOrderSnap.exists()) {
-                    let updatedItems = [...mainOrderSnap.data().items];
+                    let updatedItems = [...(mainOrderSnap.data().items || [])];
                     let indices = JSON.parse(indicesStr);
                     
                     indices.forEach(idx => {
-                        updatedItems[idx].status = newStatus;
+                        if (updatedItems[idx]) updatedItems[idx].status = newStatus;
                     });
                     
                     await updateDoc(mainOrderRef, { items: updatedItems });
@@ -459,15 +502,15 @@
             let start = new Date(); let end = new Date();
             start.setHours(0,0,0,0); end.setHours(23,59,59,999);
             if(type === 'yesterday') { start.setDate(start.getDate()-1); end.setDate(end.getDate()-1); }
-            else if(type === 'week') { start.setDate(start.getDate()-7); }
+            else if(type === 'week') { start.setDate(start.getDate()-6); }
             else if(type === 'month') { start.setDate(1); }
             return { s: start.toISOString(), e: end.toISOString() };
         }
 
         window.resetAndFetchEarnings = function() {
             earnLimit = 5;
+            hasMoreEarnings = true;
             document.getElementById('earnCreditMsg').style.display = 'none';
-            document.getElementById('earningsList').innerHTML = '';
             fetchEarnings();
         }
 
@@ -475,72 +518,100 @@
             const filter = document.getElementById('earningFilter').value;
             const historyArea = document.getElementById('earningsList');
             const loader = document.getElementById('earnScrollLoader');
-            
             if(!filter) return;
 
-            if(earnLimit === 5) historyArea.innerHTML = '<div class="empty-msg"><i class="fas fa-spinner fa-spin"></i> Fetching records...</div>';
+            historyArea.classList.add('loading');
+            if (!historyArea.children.length) {
+                historyArea.innerHTML = '<div class="empty-msg"><i class="fas fa-spinner fa-spin"></i> Fetching orders...</div>';
+            }
             
-            let dates = getDateFilterRange(filter);
+            const dates = getDateFilterRange(filter);
             
             try {
-                const q = query(
-                    collection(db, "shop_tasks"),
-                    where("shopId", "==", currentShopSession.id),
-                    where("status", "==", "Picked Up"),
-                    where("assignedAt", ">=", dates.s),
-                    where("assignedAt", "<=", dates.e),
-                    orderBy("assignedAt", "desc"),
-                    limit(earnLimit)
-                );
-                
+                const q = query(collection(db, "shop_tasks"), where("shopId", "==", currentShopSession.id));
                 const snap = await getDocs(q);
-                let totalLoadedMoney = 0;
-                
-                if(snap.empty && earnLimit === 5) {
-                    historyArea.innerHTML = '<div class="empty-msg">No earnings found for this date.</div>';
-                    document.getElementById('totalEarningDisplay').innerText = `₹0`;
+
+                const pickedTasks = [];
+                snap.forEach(docSnap => {
+                    const t = { id: docSnap.id, ...docSnap.data() };
+                    const ts = t.assignedAt || '';
+                    if (t.status === "Picked Up" && ts >= dates.s && ts <= dates.e) {
+                        pickedTasks.push(t);
+                    }
+                });
+                pickedTasks.sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0));
+
+                const visiblePicked = pickedTasks.slice(0, earnLimit);
+                hasMoreEarnings = pickedTasks.length > earnLimit;
+
+                if(!visiblePicked.length) {
+                    historyArea.innerHTML = '<div class="empty-msg">No picked-up orders found for this date.</div>';
+                    document.getElementById('totalEarningDisplay').innerText = '₹0';
                     loader.style.display = 'none';
                     isFetchingEarn = false;
+                    historyArea.classList.remove('loading');
                     return;
                 }
 
-                historyArea.innerHTML = ''; 
-
-                snap.forEach(docSnap => {
-                    const t = docSnap.data();
+                let totalLoadedMoney = 0;
+                historyArea.innerHTML = visiblePicked.map(t => {
                     let taskCost = 0;
-                    t.items.forEach(i => { taskCost += ((i.cost || 0) * i.qty); });
-                    totalLoadedMoney += taskCost;
-                    
-                    let dStr = new Date(t.assignedAt).toLocaleDateString('en-IN', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
-                    
-                    historyArea.innerHTML += `
-                        <div class="earning-item">
-                            <div>
-                                <div class="e-id">Order #${t.shortId} <span style="color:#3498db; font-size:10px;">(Delivered)</span></div>
-                                <div class="e-date">${dStr}</div>
+                    const instr = getTaskInstructions(t);
+                    const dStr = t.assignedAt
+                        ? new Date(t.assignedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                        : '-';
+
+                    const itemsHtml = (t.items || []).map(i => {
+                        const qty = Number(i.qty || 1);
+                        const rate = getItemUnitRate(i);
+                        const lineAmt = qty * rate;
+                        taskCost += lineAmt;
+                        const imgSrc = escapeHtml(i.imageUrl || FALLBACK_IMG);
+                        return `
+                            <div class="e-item-line">
+                                <img src="${imgSrc}" class="item-thumb" style="width:32px;height:32px;" onerror="this.src='${FALLBACK_IMG}'" alt="img">
+                                <div style="flex:1;">
+                                    <strong>${qty}x ${escapeHtml(i.name || '')}</strong>
+                                    <div style="font-size:10.5px;color:#666;">${escapeHtml(i.variant || '')} • ₹${rate} each</div>
+                                </div>
+                                <strong>₹${Math.round(lineAmt)}</strong>
                             </div>
-                            <div class="e-money">+₹${taskCost}</div>
+                        `;
+                    }).join('');
+
+                    totalLoadedMoney += taskCost;
+
+                    return `
+                        <div class="earning-card-item">
+                            <div class="e-top">
+                                <div>
+                                    <div class="e-id">Order #${escapeHtml(t.shortId || '')}</div>
+                                    <div class="e-date">${escapeHtml(dStr)}</div>
+                                </div>
+                                <span class="e-badge"><i class="fas fa-check-circle"></i> Picked Up</span>
+                            </div>
+                            ${instr ? `<div class="special-instr-box" style="margin-bottom:8px;font-size:11px;padding:6px 8px;"><b>निर्देश:</b> ${escapeHtml(instr)}</div>` : ''}
+                            <div class="e-items-box">${itemsHtml}</div>
+                            <div class="e-bottom">
+                                <span style="color:#666;font-weight:700;">Order Total (${(t.items || []).length} items)</span>
+                                <span class="e-money">+₹${Math.round(taskCost)}</span>
+                            </div>
                         </div>
                     `;
-                });
+                }).join('');
 
-                document.getElementById('totalEarningDisplay').innerText = `₹${totalLoadedMoney}`;
-                
-                loader.style.display = snap.docs.length < earnLimit ? 'none' : 'block';
+                document.getElementById('totalEarningDisplay').innerText = `₹${Math.round(totalLoadedMoney)}`;
+                loader.style.display = hasMoreEarnings ? 'block' : 'none';
                 isFetchingEarn = false;
+                historyArea.classList.remove('loading');
 
             } catch(e) {
-                if(e.message.includes("requires an index")) {
-                    historyArea.innerHTML = `<div class="empty-msg" style="color:red; font-weight:bold;">Index Error: Admin needs to build index in Firebase console for date filtering.</div>`;
-                } else {
-                    historyArea.innerHTML = `<div class="empty-msg" style="color:red;">Error: ${e.message}</div>`;
-                }
+                historyArea.innerHTML = `<div class="empty-msg" style="color:red;">Error: ${escapeHtml(e.message)}</div>`;
                 isFetchingEarn = false;
                 loader.style.display = 'none';
+                historyArea.classList.remove('loading');
             }
         }
-
     </script>
 </body>
 </html>
