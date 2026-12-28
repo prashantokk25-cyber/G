@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #f4f9f9; margin: 0; padding: 0; color: #333; padding-bottom: 70px; }
+        body { background-color: #f4f9f9; margin: 0; padding: 0; color: #333; padding-bottom: 85px; overflow-anchor: none; }
         .hidden { display: none !important; }
         
         /* Header */
@@ -46,6 +46,8 @@
         
         /* Content Area */
         .content-area { padding: 15px; }
+        #deliveriesList, #earningsList { min-height: 180px; transition: opacity 0.15s ease; }
+        .list-loading { opacity: 0.65; }
         
         /* Order Cards */
         .order-card { background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); padding: 15px; border-left: 5px solid #3498db; margin-bottom: 15px; position: relative;}
@@ -205,11 +207,15 @@
         let knownOrderIds = new Set();
         let isRiderOnline = true;
         let hasActiveAcceptedOrder = false;
+        let lastSyncedWorkKey = "";
         
-        let taskLimit = 3; 
-        let earnLimit = 5; 
+        let taskLimit = 6; 
+        let earnLimit = 10; 
+        let hasMoreDeliveries = true;
+        let hasMoreEarnings = true;
         let isFetchingMore = false;
         let isFetchingEarn = false;
+        let scrollDebounce = null;
 
         window.onload = function() {
             if(currentRiderSession && currentRiderSession.role === 'delivery') {
@@ -244,6 +250,7 @@
         window.handleLogout = function() {
             localStorage.removeItem('grozec_rider_session');
             currentRiderSession = null;
+            lastSyncedWorkKey = "";
             if(deliveriesUnsubscribe) deliveriesUnsubscribe();
             if(partnerDocUnsubscribe) partnerDocUnsubscribe();
             document.getElementById('mainScreen').classList.add('hidden');
@@ -260,7 +267,6 @@
             startDeliveryListener();
         }
 
-        // ================= RIDER ID ON / OFF & ADMIN SYNC =================
         function startPartnerStatusListener() {
             if (!currentRiderSession || !currentRiderSession.id) return;
             if (partnerDocUnsubscribe) partnerDocUnsubscribe();
@@ -340,15 +346,19 @@
             hasActiveAcceptedOrder = Boolean(activeAccepted);
             renderDutyUI();
 
+            const activeId = activeAccepted ? activeAccepted.id : "";
+            const computedStatus = !isRiderOnline
+                ? "Offline"
+                : (hasActiveAcceptedOrder ? "On Order" : "Online / Free");
+            const syncKey = `${hasActiveAcceptedOrder}|${activeId}|${computedStatus}`;
+            if (syncKey === lastSyncedWorkKey) return;
+            lastSyncedWorkKey = syncKey;
+
             try {
                 const partnerRef = doc(db, "partners", currentRiderSession.id);
-                const computedStatus = !isRiderOnline
-                    ? "Offline"
-                    : (hasActiveAcceptedOrder ? "On Order" : "Online / Free");
-
                 await updateDoc(partnerRef, {
                     onOrder: hasActiveAcceptedOrder,
-                    activeOrderId: activeAccepted ? activeAccepted.id : "",
+                    activeOrderId: activeId,
                     dutyStatus: computedStatus
                 });
             } catch (e) {
@@ -402,29 +412,35 @@
             
             document.getElementById(`view-${tabName}`).classList.remove('hidden');
             btn.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'instant' });
         }
 
         window.addEventListener('scroll', () => {
-            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 20) {
+            clearTimeout(scrollDebounce);
+            scrollDebounce = setTimeout(() => {
+                const docEl = document.documentElement;
+                const nearBottom = (window.innerHeight + window.scrollY) >= (docEl.scrollHeight - 140);
+                if (!nearBottom) return;
+
                 if (!document.getElementById('view-deliveries').classList.contains('hidden')) {
-                    if (!isFetchingMore) {
+                    if (hasMoreDeliveries && !isFetchingMore) {
                         isFetchingMore = true;
-                        taskLimit += 3;
+                        taskLimit += 4;
                         document.getElementById('scrollLoader').style.display = 'block';
                         startDeliveryListener();
                     }
                 }
                 else if (!document.getElementById('view-earnings').classList.contains('hidden')) {
                     const filter = document.getElementById('earningFilter').value;
-                    if (filter && !isFetchingEarn) {
+                    if (filter && hasMoreEarnings && !isFetchingEarn) {
                         isFetchingEarn = true;
-                        earnLimit += 5;
+                        earnLimit += 6;
                         document.getElementById('earnScrollLoader').style.display = 'block';
                         fetchEarnings();
                     }
                 }
-            }
-        });
+            }, 140);
+        }, { passive: true });
 
         function triggerAlarm() {
             const audio = document.getElementById('orderAlertSound');
@@ -433,8 +449,9 @@
 
         function startDeliveryListener() {
             const listArea = document.getElementById('deliveriesList');
-            
             if (deliveriesUnsubscribe) deliveriesUnsubscribe();
+
+            listArea.classList.add('list-loading');
 
             const q = query(
                 collection(db, "orders"), 
@@ -445,7 +462,6 @@
             );
             
             deliveriesUnsubscribe = onSnapshot(q, (snap) => {
-                listArea.innerHTML = '';
                 let hasNew = false;
                 let loadedOrders = [];
 
@@ -453,36 +469,38 @@
                     loadedOrders.push({ id: docSnap.id, ...docSnap.data() });
                 });
 
+                hasMoreDeliveries = snap.docs.length >= taskLimit;
                 syncRiderWorkState(loadedOrders);
 
                 if(loadedOrders.length === 0) {
                     listArea.innerHTML = '<div class="empty-msg"><i class="fas fa-motorcycle" style="font-size:40px; color:#ddd; margin-bottom:15px; display:block;"></i>No active deliveries assigned to you yet.</div>';
                     isFetchingMore = false;
+                    listArea.classList.remove('list-loading');
                     document.getElementById('scrollLoader').style.display = 'none';
                     return;
                 }
 
-                loadedOrders.forEach(order => {
+                listArea.innerHTML = loadedOrders.map(order => {
                     if (order.status === "Delivery Boy Assigned" && !knownOrderIds.has(order.id)) {
                         knownOrderIds.add(order.id);
                         hasNew = true;
                     }
-
-                    listArea.innerHTML += createOrderHTML(order);
-                });
+                    return createOrderHTML(order);
+                }).join('');
 
                 if(hasNew && isRiderOnline) triggerAlarm();
 
                 isFetchingMore = false;
-                document.getElementById('scrollLoader').style.display = 'none';
+                listArea.classList.remove('list-loading');
+                document.getElementById('scrollLoader').style.display = hasMoreDeliveries ? 'block' : 'none';
             }, (error) => {
+                listArea.classList.remove('list-loading');
                 if(error.message.includes("requires an index")) {
                     listArea.innerHTML = `<div class="empty-msg" style="color:red;"><b>Index Required!</b><br>Click the "Fix Index" button at the top to generate links.</div>`;
                 }
             });
         }
 
-        // ================= SHOP LEVEL PICKUP LOGIC =================
         window.pickUpShopItems = async function(orderId, indicesArray) {
             try {
                 const orderRef = doc(db, "orders", orderId);
@@ -492,22 +510,18 @@
                 let orderData = orderSnap.data();
                 let updatedItems = [...orderData.items];
                 
-                // 1. Is shop ke saare items ko ek sath 'Picked Up' mark karo
                 indicesArray.forEach(idx => {
                     updatedItems[idx].status = "Picked Up";
                 });
                 
-                // 2. Check karo ki kya SARE items pick ho gaye?
                 let allPicked = updatedItems.every(i => !i.forwarded || i.status === "Picked Up");
                 let newMainStatus = allPicked ? "Picked Up" : orderData.status;
 
-                // 3. Main order update karo
                 await updateDoc(orderRef, {
                     items: updatedItems,
                     status: newMainStatus
                 });
 
-                // 4. Shop_tasks update karo (Taaki shop ki earning jud jaye)
                 const q = query(collection(db, "shop_tasks"), where("orderId", "==", orderId));
                 const shopTasksSnap = await getDocs(q);
                 
@@ -539,9 +553,8 @@
             let actionBtns = '';
             let statusText = '';
             
-            // Items ko Shop ke hisaab se group karna
             let shopGroups = {};
-            order.items.forEach((i, index) => {
+            (order.items || []).forEach((i, index) => {
                 let sName = i.shopName || "Unknown Shop";
                 if(!shopGroups[sName]) shopGroups[sName] = [];
                 shopGroups[sName].push({ item: i, index: index });
@@ -635,7 +648,6 @@
             `;
         }
 
-        // ================= GENERAL STATUS SYNC (FIXED) =================
         window.updateOrderStatus = async function(orderId, newStatus, btnElem) {
             if(newStatus === 'Delivered') {
                 if(!confirm("Are you sure you have collected the cash and delivered the items?")) return;
@@ -660,7 +672,6 @@
                         });
                     }
                 } else {
-                    // Rider Accepted ke time items ka status overwrite nahi hoga
                     await updateDoc(orderRef, { status: newStatus });
                 }
 
@@ -676,7 +687,6 @@
             }
         }
 
-        // ================= RIDER DENY LOGIC (FIXED) =================
         window.denyOrder = async function(orderId, btnElem) {
             if(!confirm("Are you sure you want to deny this order? It will go back to Admin.")) return;
             
@@ -685,7 +695,6 @@
 
             try {
                 const orderRef = doc(db, "orders", orderId);
-                // Items ka status touch nahi karna hai taaki shop ka ready status safe rahe
                 await updateDoc(orderRef, { 
                     deliveryBoyId: "", 
                     deliveryBoyName: "", 
@@ -711,9 +720,9 @@
         }
 
         window.resetAndFetchEarnings = function() {
-            earnLimit = 5;
+            earnLimit = 10;
+            hasMoreEarnings = true;
             document.getElementById('earnCreditMsg').style.display = 'none';
-            document.getElementById('earningsList').innerHTML = '';
             fetchEarnings();
         }
 
@@ -724,7 +733,10 @@
             
             if(!filter) return;
 
-            if(earnLimit === 5) historyArea.innerHTML = '<div class="empty-msg"><i class="fas fa-spinner fa-spin"></i> Fetching records...</div>';
+            historyArea.classList.add('list-loading');
+            if(!historyArea.children.length) {
+                historyArea.innerHTML = '<div class="empty-msg"><i class="fas fa-spinner fa-spin"></i> Fetching records...</div>';
+            }
             
             let dates = getDateFilterRange(filter);
             
@@ -741,17 +753,18 @@
                 
                 const snap = await getDocs(q);
                 let totalLoadedKamai = 0;
+                hasMoreEarnings = snap.docs.length >= earnLimit;
                 
-                if(snap.empty && earnLimit === 5) {
+                if(snap.empty) {
                     historyArea.innerHTML = '<div class="empty-msg">No deliveries completed in this period.</div>';
-                    document.getElementById('totalEarningDisplay').innerText = `₹0`;
+                    document.getElementById('totalEarningDisplay').innerText = '₹0';
                     loader.style.display = 'none';
                     isFetchingEarn = false;
+                    historyArea.classList.remove('list-loading');
                     return;
                 }
 
-                historyArea.innerHTML = ''; 
-
+                let rowsHtml = '';
                 snap.forEach(docSnap => {
                     const o = docSnap.data();
                     let shortId = docSnap.id.substring(docSnap.id.length - 4).toUpperCase();
@@ -760,7 +773,7 @@
                     
                     let dStr = new Date(o.createdAt).toLocaleDateString('en-IN', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
                     
-                    historyArea.innerHTML += `
+                    rowsHtml += `
                         <div class="earning-item">
                             <div>
                                 <div class="e-id">Order #${shortId}</div>
@@ -771,12 +784,15 @@
                     `;
                 });
 
+                historyArea.innerHTML = rowsHtml;
                 document.getElementById('totalEarningDisplay').innerText = `₹${totalLoadedKamai}`;
                 
-                loader.style.display = snap.docs.length < earnLimit ? 'none' : 'block';
+                loader.style.display = hasMoreEarnings ? 'block' : 'none';
                 isFetchingEarn = false;
+                historyArea.classList.remove('list-loading');
 
             } catch(e) {
+                historyArea.classList.remove('list-loading');
                 if(e.message.includes("requires an index")) {
                     historyArea.innerHTML = `<div class="empty-msg" style="color:red; font-weight:bold;">Index Error: Click "Fix Index" button above and generate the link.</div>`;
                 } else {
