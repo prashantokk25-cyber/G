@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Super Panel - Grozec</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f7f6; margin: 0; padding: 15px; color: #333; padding-bottom: 50px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #7ac142; padding-bottom: 10px; margin-bottom: 15px; gap: 8px; flex-wrap: wrap; }
+        .header h2 { color: #1a4d2e; margin: 0; font-size: 20px; }
+        .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .idmaker-btn { background-color: #1a4d2e; color: white; text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+        .back-btn { background-color: #666; color: white; text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+        
+        .main-tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; scroll-behavior: smooth; position: sticky; top: 0; z-index: 100; background: #f4f7f6;}
+        .main-tabs::-webkit-scrollbar { display: none; }
+        .main-tab-btn { background: #e0e0e0; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; white-space: nowrap; color: #555; display: flex; align-items: center; gap: 8px; font-size: 14px; transition: 0.2s; }
+        .main-tab-btn.active { background: #1a4d2e; color: white; box-shadow: 0 4px 8px rgba(26,77,46,0.2); }
+
+        .section-container { display: none; }
+        .section-container.active { display: block; }
+
+        .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(100%, 1fr)); gap: 15px; }
+        @media(min-width: 768px) { .grid-layout { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); } }
+        
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.06); padding: 15px; border-top: 4px solid #7ac142; position: relative; }
+        .card.new-order { border-top: 4px solid #e74c3c; animation: pulseGlow 2s infinite; }
+        
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); }
+            70% { box-shadow: 0 0 15px 5px rgba(231, 76, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+        }
+
+        .auto-bar { background: white; padding: 12px 15px; border-radius: 10px; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid #999; }
+        .auto-bar.on { border-left-color: #2ecc71; background: #f4fbf6; }
+        .auto-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .auto-toggle-btn { border: none; padding: 10px 16px; border-radius: 8px; font-weight: 900; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: 0.2s; }
+        .auto-btn-off { background: #e74c3c; color: white; }
+        .auto-btn-on { background: #27ae60; color: white; box-shadow: 0 3px 8px rgba(39, 174, 96, 0.3); }
+        .auto-rate-box { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: bold; color: #555; background: #fff; padding: 5px 10px; border-radius: 6px; border: 1px solid #ddd; }
+        .auto-rate-box input { width: 55px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .auto-badge { font-size: 10px; background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; padding: 2px 7px; border-radius: 10px; font-weight: 800; }
+
+        .hist-counts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
+        @media(min-width: 768px) { .hist-counts-grid { grid-template-columns: repeat(4, 1fr); } }
+        .h-stat-card { background: white; border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border-left: 4px solid #1a4d2e; }
+        .h-stat-card.delivered { border-left-color: #2ecc71; }
+        .h-stat-card.inprog { border-left-color: #f39c12; }
+        .h-stat-card.other { border-left-color: #3498db; }
+        .h-stat-lbl { font-size: 11px; font-weight: 800; color: #666; text-transform: uppercase; }
+        .h-stat-val { font-size: 24px; font-weight: 900; color: #1a4d2e; margin-top: 4px; }
+
+        .filter-bar { background: white; padding: 15px; border-radius: 10px; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .filter-bar select, .filter-bar input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; outline: none; font-size: 13px; flex: 1; min-width: 140px; }
+        .btn-action { background: #2196F3; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; white-space: nowrap; }
+        .btn-reset { background: #7f8c8d; color: white; border: none; padding: 10px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; white-space: nowrap; }
+        
+        .o-header { display: flex; justify-content: space-between; border-bottom: 1px dashed #ddd; padding-bottom: 10px; margin-bottom: 10px; align-items: center;}
+        .o-id { font-size: 16px; color: #ff3366; font-weight: 900; letter-spacing: 1px; }
+        .o-date { font-size: 12px; color: #777; font-weight: bold;}
+        .o-customer { background: #f9f9f9; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; border: 1px solid #eee; }
+
+        .special-instr-note {
+            margin-top: 8px;
+            background: #fffde7;
+            border: 1px solid #f59e0b;
+            color: #78350f;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.45;
+            font-weight: 600;
+        }
+
+        .status-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; margin-top: 5px; }
+        .s-pending { background: #ffe0b2; color: #e65100; }
+        .s-active { background: #e3f2fd; color: #1565c0; }
+        .s-complete { background: #c8e6c9; color: #2e7d32; }
+        .s-denied { background: #ffcdd2; color: #c62828; }
+        
+        .order-details-box { background: #f0f7f0; border: 1px solid #c8e6c9; padding: 8px; border-radius: 6px; font-size: 11px; margin-top: 10px; color: #2e7d32; line-height: 1.45;}
+        
+        .item-status-badge { font-size: 9px; padding: 2px 6px; border-radius: 10px; font-weight: bold; margin-left: 5px; text-transform: uppercase;}
+        .istat-shop { background: #fff3e0; color: #e65100; }
+        .istat-ready { background: #e8f5e9; color: #2e7d32; }
+        .istat-picked { background: #e3f2fd; color: #1565c0; }
+        .cat-pill { font-size: 9px; background: #ede7f6; color: #5e35b1; padding: 1px 6px; border-radius: 4px; font-weight: 700; margin-left: 4px; }
+
+        .item-row-showcase { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; background: #fff; padding: 6px 8px; border-radius: 6px; border: 1px solid #d0ebf7; }
+        .item-thumb { width: 38px; height: 38px; object-fit: contain; border-radius: 4px; border: 1px solid #eee; background: #fff; flex-shrink: 0; }
+        .hist-thumbs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+        .hist-thumb { width: 28px; height: 28px; object-fit: contain; border-radius: 4px; border: 1px solid #ddd; background: #fff; }
+
+        .card-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid #eee; }
+        .card-tabs::-webkit-scrollbar { display: none; }
+        .c-tab { background: #f0f0f0; border: none; padding: 8px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; color: #555; }
+        .c-tab.active { background: #7ac142; color: white; }
+        .c-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .c-panel { display: none; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+        .c-panel.active { display: block; }
+        
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 11px; font-weight: bold; color: #555; margin-bottom: 5px; text-transform: uppercase; }
+        .form-group select, .form-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; outline: none; }
+        .btn-full { background: #1a4d2e; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; width: 100%; margin-top: 5px; }
+        .btn-full:disabled { background: #ccc; cursor: not-allowed; }
+
+        .earn-stat-box { background: linear-gradient(135deg, #1a4d2e, #7ac142); color: white; padding: 20px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(122,193,66,0.3); }
+        .earn-val { font-size: 32px; font-weight: 900; margin: 10px 0; }
+        .earn-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; text-align: center;}
+
+        .table-wrap { overflow-x: auto; background: white; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 780px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 13px; vertical-align: top; }
+        th { background: #f0f7f0; color: #1a4d2e; }
+
+        .empty-msg { text-align: center; padding: 40px; font-size: 15px; color: #777; background: white; border-radius: 10px; grid-column: 1/-1; }
+        .credit-save-msg { text-align: center; padding: 30px; font-size: 14px; color: #ff9800; background: #fff3e0; border-radius: 10px; border: 1px solid #ffe0b2; margin-bottom: 15px; font-weight: bold;}
+        
+        .products-showcase { margin-top: 10px; padding: 10px; background: #e8f4f8; border-radius: 6px; border: 1px solid #b3e5fc; }
+        .products-showcase h4 { margin: 0 0 8px 0; font-size: 12px; color: #0277bd; }
+    </style>
+</head>
+<body style="display: none;" id="mainBody">
+
+    <audio id="adminAlertSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+    <audio id="rejectAlertSound" src="https://assets.mixkit.co/active_storage/sfx/2870/2870-preview.mp3" preload="auto"></audio>
+
+    <div class="header">
+        <h2>🔥 Admin Super Panel</h2>
+        <div class="header-actions">
+            <a href="idmaker.html" class="idmaker-btn">🆔 ID Maker</a>
+            <a href="admin.html" class="back-btn">← Dashboard</a>
+        </div>
+    </div>
+
+    <div class="main-tabs">
+        <button class="main-tab-btn active" onclick="switchMainTab('viewLive', this)"><i class="fas fa-bolt"></i> Live Orders</button>
+        <button class="main-tab-btn" onclick="switchMainTab('viewHistory', this)"><i class="fas fa-history"></i> Orders History</button>
+        <button class="main-tab-btn" onclick="switchMainTab('viewEarnings', this)"><i class="fas fa-wallet"></i> Earnings</button>
+    </div>
+
+    <!-- 1. LIVE ORDERS -->
+    <div id="viewLive" class="section-container active">
+        <div class="auto-bar" id="automationBar">
+            <div class="auto-left">
+                <button type="button" id="btnToggleAutomation" class="auto-toggle-btn auto-btn-off" onclick="toggleAutomation()">
+                    <i class="fas fa-robot"></i> Automation: OFF
+                </button>
+                <span id="autoStatusHint" style="font-size:12px; color:#666; font-weight:600;">
+                    Manual mode active — ON karne par category ke hisab se shop aur least-earned rider (3h) auto-assign honge.
+                </span>
+            </div>
+            <div class="auto-rate-box">
+                <span>Auto Rider Kamai (₹):</span>
+                <input type="number" id="autoRiderRate" value="20" min="0" onchange="saveAutoRiderRate()">
+            </div>
+        </div>
+
+        <div class="grid-layout" id="liveOrdersGrid">
+            <div class="empty-msg">Fetching Live Orders...</div>
+        </div>
+    </div>
+
+    <!-- 2. HISTORY -->
+    <div id="viewHistory" class="section-container">
+        <div class="hist-counts-grid" id="histCountsArea" style="display:none;">
+            <div class="h-stat-card">
+                <div class="h-stat-lbl">Total Orders</div>
+                <div class="h-stat-val" id="cntTotalOrders">0</div>
+            </div>
+            <div class="h-stat-card delivered">
+                <div class="h-stat-lbl">Delivered / Complete</div>
+                <div class="h-stat-val" id="cntDeliveredOrders" style="color:#27ae60;">0</div>
+            </div>
+            <div class="h-stat-card inprog">
+                <div class="h-stat-lbl">Accepted (Not Delivered)</div>
+                <div class="h-stat-val" id="cntInProgressOrders" style="color:#d35400;">0</div>
+            </div>
+            <div class="h-stat-card other">
+                <div class="h-stat-lbl">Pending / Denied / Declined</div>
+                <div class="h-stat-val" id="cntOtherOrders" style="color:#2980b9;">0</div>
+            </div>
+        </div>
+
+        <div class="filter-bar" style="background:#e3f2fd; border: 1px solid #bbdefb;">
+            <select id="histDateFilter" onchange="toggleCustomDate('hist')">
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="thisWeek">This Week</option>
+                <option value="custom">Custom Date Range</option>
+            </select>
+            
+            <div id="histCustomDateBox" style="display:none; gap:10px; flex:1;">
+                <input type="date" id="histStartDate">
+                <input type="date" id="histEndDate">
+            </div>
+            <button class="btn-action" onclick="fetchHistoryOrders()" style="background:#1a4d2e;">Fetch Records</button>
+        </div>
+
+        <div class="filter-bar" id="histMultiFilterBar" style="display:none;">
+            <select id="filterStatusSelect" onchange="applyHistoryFilters()">
+                <option value="ALL">All Statuses</option>
+                <option value="IN_PROGRESS">Accepted (Shop+Rider) - Not Delivered</option>
+                <option value="DELIVERED">Delivered / Order Complete</option>
+                <option value="PENDING">Pending / Accepted (Unassigned)</option>
+                <option value="RIDER_DENIED">Rider Denied</option>
+                <option value="DECLINED">Declined</option>
+            </select>
+
+            <select id="filterRiderSelect" onchange="applyHistoryFilters()">
+                <option value="ALL">All Riders</option>
+            </select>
+
+            <input type="text" id="filterSearchText" placeholder="Search Order ID, Name, Phone, Instructions..." oninput="applyHistoryFilters()">
+            <button type="button" class="btn-reset" onclick="resetHistoryFilters()">Reset Filters</button>
+        </div>
+
+        <div class="filter-bar" style="background:#fff3e0; border-left:4px solid #ff9800;">
+            <strong style="font-size:13px; color:#e65100;">Bulk Action:</strong>
+            <select id="bulkStatusSelect">
+                <option value="">Select Final Status...</option>
+                <option value="Order Complete">Mark as Completed (Adds to Profit)</option>
+                <option value="Declined">Mark Declined</option>
+            </select>
+            <button class="btn-action" onclick="updateBulkStatus()">Update Selected</button>
+        </div>
+
+        <div id="histCreditMsg" class="credit-save-msg"><i class="fas fa-shield-alt"></i> Apply filter and click 'Fetch Records' to load data (Saves Credits)</div>
+        <div class="table-wrap" id="histTableWrap" style="display:none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="selectAllHist" onclick="toggleAllHist(this)"></th>
+                        <th>Order ID</th>
+                        <th>Date &amp; Time</th>
+                        <th>Customer &amp; Instructions</th>
+                        <th>Items</th>
+                        <th>Shop &amp; Rider</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="histTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. EARNINGS -->
+    <div id="viewEarnings" class="section-container">
+        <div class="filter-bar" style="background:#e3f2fd; border: 1px solid #bbdefb;">
+            <select id="earnDateFilter" onchange="toggleCustomDate('earn')">
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="thisWeek">This Week</option>
+                <option value="custom">Custom Date Range</option>
+            </select>
+            <div id="earnCustomDateBox" style="display:none; gap:10px; flex:1;">
+                <input type="date" id="earnStartDate">
+                <input type="date" id="earnEndDate">
+            </div>
+            <button class="btn-action" onclick="renderEarnings()" style="background:#1a4d2e;">Fetch Earnings</button>
+        </div>
+        <div id="earnCreditMsg" class="credit-save-msg"><i class="fas fa-shield-alt"></i> Apply filter and click 'Fetch Earnings' to calculate profit (Saves Credits)</div>
+        <div id="earnDataArea" style="display:none;">
+            <div class="grid-layout">
+                <div class="earn-stat-box" style="background: linear-gradient(135deg, #2196F3, #1976D2);">
+                    <div class="earn-label">Total Orders Completed</div>
+                    <div class="earn-val" id="earnTotalOrders">0</div>
+                </div>
+                <div class="earn-stat-box" style="background: linear-gradient(135deg, #ff9800, #e65100);">
+                    <div class="earn-label">Total Revenue</div>
+                    <div class="earn-val" id="earnTotalRevenue">₹0</div>
+                </div>
+                <div class="earn-stat-box">
+                    <div class="earn-label">Net Profit</div>
+                    <div class="earn-val" id="earnNetProfit">₹0</div>
+                </div>
+            </div>
+            <div class="table-wrap" style="margin-top:20px;">
+                <table>
+                    <thead>
+                        <tr><th>Order ID</th><th>Revenue</th><th>Item Cost</th><th>Rider Kamai</th><th>Net Profit</th></tr>
+                    </thead>
+                    <tbody id="earnTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, getDoc, doc, updateDoc, addDoc, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCnqH9wLJ7ff6e6RE7zGye-3lNLYWW1MSI",
+            authDomain: "grozec-new.firebaseapp.com",
+            projectId: "grozec-new",
+            storageBucket: "grozec-new.firebasestorage.app",
+            messagingSenderId: "368959152765",
+            appId: "1:368959152765:web:17f96ff5f334bc8925c714"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let shopPartners = [];
+        let deliveryPartners = [];
+        let partnersUnsub = null;
+        let liveUnsub = null;
+        let latestLiveOrders = [];
+        let fetchedHistoryOrders = [];
+
+        let knownLiveOrders = new Set();
+        let knownRejectedOrders = new Set();
+        let autoProcessingLock = new Set();
+        let roundRobinShopIndex = 0;
+
+        let isAutomationOn = localStorage.getItem('grozec_auto_dispatch') === 'true';
+        const savedRiderRate = localStorage.getItem('grozec_auto_rider_rate');
+        if (savedRiderRate !== null) {
+            document.getElementById('autoRiderRate').value = savedRiderRate;
+        }
+
+        const FALLBACK_IMG = 'https://via.placeholder.com/60?text=Item';
+
+        function getSpecialInstructions(order) {
+            if (!order) return "";
+            const val = order.specialInstructions ?? order.specialInstruction ?? order.instructions ?? "";
+            return String(val || "").trim();
+        }
+
+        function escapeHtml(str = '') {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function updateAutomationUI() {
+            const bar = document.getElementById('automationBar');
+            const btn = document.getElementById('btnToggleAutomation');
+            const hint = document.getElementById('autoStatusHint');
+            if (isAutomationOn) {
+                bar.classList.add('on');
+                btn.className = 'auto-toggle-btn auto-btn-on';
+                btn.innerHTML = '<i class="fas fa-robot"></i> Automation: ON';
+                hint.innerText = 'AUTO MODE ON — Naye orders category ke hisab se shop aur 3-ghante ki kamai ke hisab se ON rider ko auto-assign ho rahe hain.';
+            } else {
+                bar.classList.remove('on');
+                btn.className = 'auto-toggle-btn auto-btn-off';
+                btn.innerHTML = '<i class="fas fa-robot"></i> Automation: OFF';
+                hint.innerText = 'Manual mode active — ON karne par category ke hisab se shop aur least-earned rider (3h) auto-assign honge.';
+            }
+        }
+        updateAutomationUI();
+
+        window.toggleAutomation = function() {
+            isAutomationOn = !isAutomationOn;
+            localStorage.setItem('grozec_auto_dispatch', String(isAutomationOn));
+            updateAutomationUI();
+            if (isAutomationOn && latestLiveOrders.length > 0) {
+                latestLiveOrders.forEach(o => runAutomationForOrder(o));
+            }
+        }
+
+        window.saveAutoRiderRate = function() {
+            const val = parseFloat(document.getElementById('autoRiderRate').value) || 0;
+            localStorage.setItem('grozec_auto_rider_rate', String(val));
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('mainBody').style.display = 'block';
+                document.getElementById('adminAlertSound').load();
+                document.getElementById('rejectAlertSound').load();
+                listenPartners();
+                fetchLiveOrders();
+            } else {
+                window.location.href = 'admin.html';
+            }
+        });
+
+        function playAlertSound() {
+            const audio = document.getElementById('adminAlertSound');
+            audio.play().catch(e => console.log("Audio block:", e));
+        }
+
+        function playRejectSound() {
+            const audio = document.getElementById('rejectAlertSound');
+            audio.play().catch(e => console.log("Audio block:", e));
+        }
+
+        function listenPartners() {
+            if (partnersUnsub) partnersUnsub();
+            partnersUnsub = onSnapshot(collection(db, "partners"), (snap) => {
+                shopPartners = [];
+                deliveryPartners = [];
+                snap.forEach(d => {
+                    const data = { id: d.id, ...d.data() };
+                    if (data.role === 'shop') shopPartners.push(data);
+                    if (data.role === 'delivery') deliveryPartners.push(data);
+                });
+                if (latestLiveOrders.length > 0) {
+                    renderLiveOrdersList(latestLiveOrders);
+                }
+            });
+        }
+
+        async function getLast3HoursRiderEarningsMap() {
+            const earningsMap = {};
+            deliveryPartners.forEach(r => { earningsMap[r.id] = 0; });
+
+            const threeHoursAgoISO = new Date(Date.now() - (3 * 60 * 60 * 1000)).toISOString();
+            try {
+                const q = query(
+                    collection(db, "orders"),
+                    where("createdAt", ">=", threeHoursAgoISO),
+                    orderBy("createdAt", "desc")
+                );
+                const snap = await getDocs(q);
+                snap.forEach(d => {
+                    const o = d.data();
+                    if (o.deliveryBoyId && o.status !== "Declined" && o.status !== "Rider Denied") {
+                        const amt = Number(o.riderEarning || 0);
+                        earningsMap[o.deliveryBoyId] = (earningsMap[o.deliveryBoyId] || 0) + amt;
+                    }
+                });
+            } catch (e) {
+                console.log("3h earnings lookup fallback:", e);
+            }
+            return earningsMap;
+        }
+
+        async function findBestRiderBy3HourEarnings(excludeRiderId = "") {
+            const onlineRiders = deliveryPartners.filter(r =>
+                r.active !== false &&
+                r.isOnline !== false &&
+                r.id !== excludeRiderId
+            );
+            if (onlineRiders.length === 0) return null;
+
+            const earnMap = await getLast3HoursRiderEarningsMap();
+            const freeRiders = onlineRiders.filter(r => !r.onOrder && r.dutyStatus !== 'On Order');
+            const pool = freeRiders.length > 0 ? freeRiders : onlineRiders;
+
+            pool.sort((a, b) => (earnMap[a.id] || 0) - (earnMap[b.id] || 0));
+            return pool[0];
+        }
+
+        function inferItemCategory(item) {
+            if (item.category && item.category.trim()) return item.category.trim().toLowerCase();
+            const n = (item.name || '').toLowerCase();
+            if (/(milk|doodh|curd|dahi|paneer|butter|ghee|cheese)/.test(n)) return 'dairy';
+            if (/(chips|biscuit|namkeen|chocolate|snack|kurkure|cake)/.test(n)) return 'snacks';
+            if (/(juice|cold drink|soda|tea|coffee|water|beverage)/.test(n)) return 'beverages';
+            if (/(soap|shampoo|toothpaste|detergent|surf|harpic)/.test(n)) return 'personal care';
+            return 'grocery';
+        }
+
+        function findMatchingShopForItem(item) {
+            const activeShops = shopPartners.filter(s => s.active !== false && s.isOnline !== false);
+            if (activeShops.length === 0) return null;
+
+            if (item.preferredShopId) {
+                return activeShops.find(s => s.id === item.preferredShopId) || null;
+            }
+            if (Array.isArray(item.allowedShopIds) && item.allowedShopIds.length > 0) {
+                const allowed = activeShops.filter(s => item.allowedShopIds.includes(s.id));
+                if (allowed.length === 0) return null;
+                const chosen = allowed[roundRobinShopIndex % allowed.length];
+                roundRobinShopIndex++;
+                return chosen;
+            }
+
+            const itemCat = inferItemCategory(item);
+            const catMatchedShops = activeShops.filter(s => {
+                if (!Array.isArray(s.categories) || s.categories.length === 0) return false;
+                return s.categories.some(c => c.trim().toLowerCase() === itemCat);
+            });
+
+            if (catMatchedShops.length === 0) return null;
+            const chosenShop = catMatchedShops[roundRobinShopIndex % catMatchedShops.length];
+            roundRobinShopIndex++;
+            return chosenShop;
+        }
+
+        async function runAutomationForOrder(order) {
+            if (!isAutomationOn) return;
+            if (!order || !order.id) return;
+            if (order.status !== "Pending" && order.status !== "Accepted") return;
+            if (autoProcessingLock.has(order.id)) return;
+            if (shopPartners.length === 0 && deliveryPartners.length === 0) return;
+
+            autoProcessingLock.add(order.id);
+            try {
+                const oDocRef = doc(db, "orders", order.id);
+                const freshSnap = await getDoc(oDocRef);
+                if (!freshSnap.exists()) return;
+
+                const oData = freshSnap.data();
+                if (oData.status !== "Pending" && oData.status !== "Accepted") return;
+
+                const shortId = order.id.substring(order.id.length - 4).toUpperCase();
+                const specialInstr = getSpecialInstructions(oData);
+                let updatedItems = [...(oData.items || [])];
+                let itemsChanged = false;
+
+                const shopBuckets = {};
+                updatedItems.forEach((item, idx) => {
+                    if (item.forwarded === true) return;
+                    const matchedShop = findMatchingShopForItem(item);
+                    if (!matchedShop) return;
+
+                    if (!shopBuckets[matchedShop.id]) {
+                        shopBuckets[matchedShop.id] = { shop: matchedShop, items: [], indices: [] };
+                    }
+                    shopBuckets[matchedShop.id].items.push({
+                        name: item.name,
+                        variant: item.variant,
+                        qty: item.qty,
+                        cost: item.cost || 0,
+                        price: item.price || 0,
+                        mrp: item.mrp || item.price || 0,
+                        imageUrl: item.imageUrl || ""
+                    });
+                    shopBuckets[matchedShop.id].indices.push(idx);
+
+                    updatedItems[idx] = {
+                        ...item,
+                        forwarded: true,
+                        status: "Sent to " + matchedShop.name,
+                        shopId: matchedShop.id,
+                        shopName: matchedShop.name
+                    };
+                    itemsChanged = true;
+                });
+
+                for (const sId of Object.keys(shopBuckets)) {
+                    const bucket = shopBuckets[sId];
+                    await addDoc(collection(db, "shop_tasks"), {
+                        orderId: order.id,
+                        shortId: shortId,
+                        shopId: bucket.shop.id,
+                        shopName: bucket.shop.name,
+                        items: bucket.items,
+                        itemIndices: bucket.indices,
+                        specialInstructions: specialInstr,
+                        status: "Pending Pack",
+                        autoAssigned: true,
+                        assignedAt: new Date().toISOString()
+                    });
+                }
+
+                const allItemsForwarded = updatedItems.length > 0 && updatedItems.every(i => i.forwarded === true);
+                const updatePayload = {
+                    status: "Accepted",
+                    autoDispatched: true
+                };
+
+                if (itemsChanged) {
+                    updatePayload.items = updatedItems;
+                }
+
+                if (allItemsForwarded && (!oData.deliveryBoyId || oData.deliveryBoyId === "")) {
+                    const rider = await findBestRiderBy3HourEarnings("");
+                    if (rider) {
+                        const defaultRate = parseFloat(document.getElementById('autoRiderRate').value) || 20;
+                        updatePayload.deliveryBoyId = rider.id;
+                        updatePayload.deliveryBoyName = rider.name;
+                        updatePayload.deliveryBoyPhone = rider.phone || "";
+                        updatePayload.riderEarning = defaultRate;
+                        updatePayload.status = "Delivery Boy Assigned";
+                        updatePayload.rejectedByRider = "";
+                    }
+                }
+
+                await updateDoc(oDocRef, updatePayload);
+            } catch (err) {
+                console.error("Auto-dispatch error:", err);
+            } finally {
+                setTimeout(() => autoProcessingLock.delete(order.id), 3000);
+            }
+        }
+
+        window.switchMainTab = function(viewId, btn) {
+            document.querySelectorAll('.section-container').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.main-tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        window.switchCardTab = function(orderId, tabType, btn) {
+            if(btn.disabled) return;
+            document.querySelectorAll(`#card-${orderId} .c-panel`).forEach(el => el.classList.remove('active'));
+            document.querySelectorAll(`#card-${orderId} .c-tab`).forEach(el => el.classList.remove('active'));
+            document.getElementById(`panel-${tabType}-${orderId}`).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        window.toggleDeclineReason = function(orderId) {
+            const statusBox = document.getElementById(`statusSelect_${orderId}`);
+            const reasonBox = document.getElementById(`declineReasonBox_${orderId}`);
+            if(reasonBox) {
+                reasonBox.style.display = statusBox.value === "Declined" ? "block" : "none";
+            }
+        }
+
+        window.toggleCustomDate = function(prefix) {
+            const val = document.getElementById(`${prefix}DateFilter`).value;
+            document.getElementById(`${prefix}CustomDateBox`).style.display = val === 'custom' ? 'flex' : 'none';
+        }
+
+        function getDateRange(type, prefix) {
+            let start = new Date(); let end = new Date();
+            start.setHours(0,0,0,0); end.setHours(23,59,59,999);
+            if(type === 'yesterday') { start.setDate(start.getDate() - 1); end.setDate(end.getDate() - 1); } 
+            else if(type === 'thisWeek') { start.setDate(start.getDate() - 7); } 
+            else if(type === 'custom') {
+                const cStart = document.getElementById(`${prefix}StartDate`).value;
+                const cEnd = document.getElementById(`${prefix}EndDate`).value;
+                if(cStart && cEnd) {
+                    start = new Date(cStart); start.setHours(0,0,0,0);
+                    end = new Date(cEnd); end.setHours(23,59,59,999);
+                } else { alert("Please select both start and end dates!"); return null; }
+            }
+            return { startISO: start.toISOString(), endISO: end.toISOString() };
+        }
+
+        function isOrderAcceptedByBothShopAndRider(o) {
+            const riderAccepted = (o.status === "Rider Accepted" || o.status === "Picked Up");
+            const hasItems = Array.isArray(o.items) && o.items.length > 0;
+            const shopAcceptedOrDone = hasItems && o.items.every(i =>
+                i.forwarded === true &&
+                i.status &&
+                !i.status.startsWith("Sent to ")
+            );
+            return riderAccepted || (Boolean(o.deliveryBoyId) && o.status !== "Delivery Boy Assigned" && o.status !== "Rider Denied" && shopAcceptedOrDone);
+        }
+
+        window.fetchLiveOrders = function() {
+            if(liveUnsub) liveUnsub();
+            
+            const q = query(
+                collection(db, "orders"), 
+                where("status", "in", ["Pending", "Accepted", "Delivery Boy Assigned", "Rider Accepted", "Picked Up", "Rider Denied"]),
+                orderBy("createdAt", "desc")
+            );
+
+            liveUnsub = onSnapshot(q, (snap) => {
+                latestLiveOrders = [];
+                let hasNewOrder = false;
+
+                snap.forEach(docSnap => {
+                    const o = { id: docSnap.id, ...docSnap.data() };
+
+                    if (o.status === "Pending" && !knownLiveOrders.has(o.id)) {
+                        knownLiveOrders.add(o.id);
+                        hasNewOrder = true;
+                    }
+
+                    if (o.status === "Rider Denied" && !knownRejectedOrders.has(o.id)) {
+                        knownRejectedOrders.add(o.id);
+                        playRejectSound();
+                    }
+
+                    if (isAutomationOn && (o.status === "Pending" || o.status === "Accepted")) {
+                        runAutomationForOrder(o);
+                    }
+
+                    if (!isOrderAcceptedByBothShopAndRider(o)) {
+                        latestLiveOrders.push(o);
+                    }
+                });
+
+                renderLiveOrdersList(latestLiveOrders);
+                if (hasNewOrder) playAlertSound();
+            });
+        }
+
+        function renderLiveOrdersList(ordersArr) {
+            const grid = document.getElementById('liveOrdersGrid');
+            grid.innerHTML = '';
+
+            if (!ordersArr || ordersArr.length === 0) {
+                grid.innerHTML = '<div class="empty-msg">No pending assignment orders right now. Accepted orders are in Orders History.</div>';
+                return;
+            }
+
+            let shopOptions = shopPartners.map(s => {
+                const activeTag = s.active === false ? ' [OFF]' : '';
+                const catsTag = (Array.isArray(s.categories) && s.categories.length) ? ` (${s.categories.join(', ')})` : '';
+                return `<option value="${s.id}">${s.name}${catsTag}${activeTag}</option>`;
+            }).join('');
+
+            let dboyOptions = deliveryPartners.map(d => {
+                const isOff = d.active === false || d.isOnline === false;
+                const stateLabel = isOff ? '🔴 OFF' : ((d.onOrder || d.dutyStatus === 'On Order') ? '🟠 On Order' : '🟢 Free');
+                return `<option value="${d.id}">${d.name} (${stateLabel})</option>`;
+            }).join('');
+
+            ordersArr.forEach(o => {
+                const shortId = o.id.substring(o.id.length - 4).toUpperCase();
+                let isNewOrderClass = (o.status === "Pending") ? "new-order" : "";
+                const specialInstr = getSpecialInstructions(o);
+                
+                let displayStatus = "";
+                if(o.status === "Pending") displayStatus = `<span style="color:#e74c3c; font-weight:900;"><i class="fas fa-bell fa-shake"></i> NEW ORDER</span>`;
+                else if(o.status === "Rider Denied") displayStatus = `<span class="status-badge s-denied">Rider Denied</span>`;
+                else displayStatus = `<span class="status-badge s-active">${o.status}</span>`;
+
+                if (o.autoDispatched) {
+                    displayStatus += ` <span class="auto-badge">AUTO</span>`;
+                }
+
+                let totalTaxAmt = Number(o.totalTax || 0);
+                if (!totalTaxAmt && o.appliedTaxes) o.appliedTaxes.forEach(t => totalTaxAmt += Number(t.amount || 0));
+                let totalExtAmt = Number(o.totalExtras || 0);
+                if (!totalExtAmt && o.appliedExtras) Object.values(o.appliedExtras).forEach(v => totalExtAmt += Number(v || 0));
+                const totalSavingsAmt = Number(o.totalSavings || 0);
+
+                let isAccepted = (o.status !== "Pending" && o.status !== "Declined");
+                let isShopAssigned = o.items && o.items.length > 0 && o.items.every(i => i.forwarded === true);
+
+                let readOnlyItemsHtml = (o.items || []).map((i) => {
+                    const catTag = i.category ? `<span class="cat-pill">${escapeHtml(i.category)}</span>` : '';
+                    const imgSrc = escapeHtml(i.imageUrl || FALLBACK_IMG);
+                    const priceInfo = i.price ? ` • <strong>₹${i.price}</strong>` : '';
+                    const mrpInfo = (i.mrp && Number(i.mrp) > Number(i.price || 0)) ? ` <span style="text-decoration:line-through;color:#999;font-size:10px;">₹${i.mrp}</span>` : '';
+                    return `
+                        <div class="item-row-showcase">
+                            <img src="${imgSrc}" class="item-thumb" onerror="this.src='${FALLBACK_IMG}'" alt="img">
+                            <div style="font-size:12px; flex:1;">
+                                <strong>${i.qty}x</strong> ${escapeHtml(i.name)} <span style="color:#777;">(${escapeHtml(i.variant || '')})</span>${catTag}
+                                <div>${priceInfo}${mrpInfo}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                let itemsHtmlForShop = (o.items || []).map((i, index) => {
+                    const isFwd = i.forwarded === true;
+                    let itemBadge = '';
+                    if(i.status && i.status.startsWith("Sent to ")) itemBadge = `<span class="item-status-badge istat-shop">${escapeHtml(i.status)}</span>`;
+                    else if(i.status === "Ready to Pick" || i.status === "Ready for Pickup") itemBadge = `<span class="item-status-badge istat-ready">${escapeHtml(i.status)}</span>`;
+                    else if(i.status === "Picked Up") itemBadge = `<span class="item-status-badge istat-picked">Picked Up</span>`;
+                    else if(i.status === "Delivered") itemBadge = `<span class="item-status-badge" style="background:#c8e6c9; color:#1b5e20;">Delivered</span>`;
+
+                    const canReassign = isFwd && i.status !== "Picked Up" && i.status !== "Delivered";
+                    return `
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px; border-bottom:1px solid #eee; padding-bottom:5px;">
+                        <input type="checkbox" id="chk_${o.id}_${index}" data-reassign="${canReassign ? '1' : '0'}" value='${JSON.stringify({name: i.name, variant: i.variant, qty: i.qty, cost: i.cost||0, price: i.price||0, mrp: i.mrp||0, imageUrl: i.imageUrl||""})}' ${isFwd && !canReassign ? 'disabled checked' : ''} style="transform:scale(1.2);">
+                        <img src="${escapeHtml(i.imageUrl || FALLBACK_IMG)}" class="item-thumb" style="width:28px;height:28px;" onerror="this.src='${FALLBACK_IMG}'" alt="img">
+                        <div style="font-size:12px; flex:1; ${isFwd ? 'color:#555;' : ''}">
+                            <strong>${i.qty}x</strong> ${escapeHtml(i.name)} ${itemBadge}
+                        </div>
+                    </div>`;
+                }).join('');
+                
+                let mapLink = "";
+                if(o.address && o.address.gps) {
+                    mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address.gps)}`;
+                }
+
+                let t1Active = "", t2Active = "", t3Active = "";
+                let p1Active = "", p2Active = "", p3Active = "";
+
+                if (o.status === "Pending" || o.status === "Declined") {
+                    t1Active = "active"; p1Active = "active";
+                } else if (o.status === "Accepted" && !isShopAssigned) {
+                    t2Active = "active"; p2Active = "active";
+                } else {
+                    t3Active = "active"; p3Active = "active";
+                }
+
+                grid.innerHTML += `
+                    <div class="card ${isNewOrderClass}" id="card-${o.id}">
+                        <div class="o-header">
+                            <span class="o-id">#${shortId}</span>
+                            <span class="o-date">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+                        </div>
+                        
+                        <div class="o-customer">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap;">
+                                <strong style="font-size:15px; color:#333;">${escapeHtml(o.userName || '')}</strong>
+                                <div>${displayStatus}</div>
+                            </div>
+                            
+                            <div style="margin-top: 8px; font-size: 12px; color: #555; background: #fff; padding: 10px; border-radius: 6px; border: 1px dashed #ccc;">
+                                <div style="margin-bottom: 5px;"><i class="fas fa-phone-alt"></i> <strong>Mobile:</strong> <a href="tel:${escapeHtml(o.userPhone || '')}" style="color:#2196F3; text-decoration:none;">${escapeHtml(o.userPhone || 'N/A')}</a></div>
+                                <div style="margin-bottom: 5px;"><i class="fas fa-home"></i> <strong>Address:</strong> ${escapeHtml(o.address ? o.address.manual : 'N/A')} (${escapeHtml(o.address?.pin || '')})</div>
+                                ${mapLink ? `<div><i class="fas fa-crosshairs" style="color:#e74c3c;"></i> <strong>GPS:</strong> <a href="${mapLink}" target="_blank" style="color:#e74c3c; font-weight:bold; text-decoration:underline;">View on Map</a></div>` : ''}
+                                ${specialInstr ? `<div class="special-instr-note"><i class="fas fa-comment-dots"></i> <strong>विशेष निर्देश (Special Instructions):</strong> ${escapeHtml(specialInstr)}</div>` : ''}
+                            </div>
+
+                            <div class="products-showcase">
+                                <h4><i class="fas fa-shopping-basket"></i> Ordered Items (${o.itemCount || (o.items || []).length}):</h4>
+                                ${readOnlyItemsHtml}
+                            </div>
+
+                            <div style="font-weight:900; margin-top:10px; color:#1a4d2e; font-size: 15px;">Grand Total: ₹${o.totalAmount}</div>
+                            <div class="order-details-box">
+                                SubTotal: ₹${o.subTotal || 0} | Taxes: ₹${totalTaxAmt} | Extras: ₹${totalExtAmt} | Savings: ₹${totalSavingsAmt} <br>
+                                Payment: ${escapeHtml(o.paymentMode || 'COD')} | Delivery Kamai Assigned: ₹${o.riderEarning || 0}
+                            </div>
+                        </div>
+
+                        <div class="card-tabs">
+                            <button class="c-tab ${t1Active}" onclick="switchCardTab('${o.id}', 'status', this)">1. Accept</button>
+                            <button class="c-tab ${t2Active}" onclick="switchCardTab('${o.id}', 'shop', this)" ${!isAccepted ? 'disabled' : ''}>2. Send / Shift Shop</button>
+                            <button class="c-tab ${t3Active}" onclick="switchCardTab('${o.id}', 'boy', this)" ${!isShopAssigned ? 'disabled' : ''}>3. Assign Rider</button>
+                        </div>
+
+                        <div class="c-panel ${p1Active}" id="panel-status-${o.id}">
+                            <div class="form-group">
+                                <label>Action</label>
+                                <select id="statusSelect_${o.id}" onchange="toggleDeclineReason('${o.id}')">
+                                    <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
+                                    <option value="Accepted" ${o.status==='Accepted'?'selected':''}>Accept Order</option>
+                                    <option value="Declined" ${o.status==='Declined'?'selected':''}>Decline Order</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="declineReasonBox_${o.id}" style="display:none;">
+                                <label>Reason for Decline</label>
+                                <input type="text" id="declineReason_${o.id}" placeholder="e.g. Out of stock">
+                            </div>
+                            <button class="btn-full" style="background:#1a4d2e;" onclick="updateSingleStatus('${o.id}')">Update Order Status</button>
+                        </div>
+
+                        <div class="c-panel ${p2Active}" id="panel-shop-${o.id}">
+                            <div style="font-size:11px; color:#777; margin-bottom:5px;">Check items to forward or shift to another shop:</div>
+                            <div style="max-height:150px; overflow-y:auto; margin-bottom:10px; background:#f9f9f9; padding:5px; border-radius:6px; border:1px solid #ddd;">
+                                ${itemsHtmlForShop}
+                            </div>
+                            <select class="form-group" id="shopSelect_${o.id}"><option value="">- Select Shop Owner -</option>${shopOptions}</select>
+                            <button class="btn-full" style="background:#f39c12;" onclick="sendItemsToShop('${o.id}', '${shortId}', this)">Forward / Shift Checked Items</button>
+                        </div>
+
+                        <div class="c-panel ${p3Active}" id="panel-boy-${o.id}">
+                            ${o.status === "Rider Denied" ? `
+                            <div style="color:white; background:#e74c3c; padding:10px; border-radius:6px; font-size:12px; font-weight:bold; margin-bottom:10px; text-align:center;">
+                                <i class="fas fa-exclamation-triangle"></i> Order Rejected By: ${escapeHtml(o.rejectedByRider || 'Unknown Rider')}
+                            </div>` : ''}
+
+                            <div style="font-size:11px; color:#777; margin-bottom:5px;">Assign rider &amp; set their fixed kamai:</div>
+                            <div class="form-group">
+                                <select id="dboySelect_${o.id}"><option value="">- Select Delivery Boy -</option>${dboyOptions}</select>
+                            </div>
+                            <div class="form-group">
+                                <label>Rider Earning for this order (₹)</label>
+                                <input type="number" id="dboyEarning_${o.id}" value="${o.riderEarning || 20}">
+                            </div>
+                            ${(o.deliveryBoyName && o.deliveryBoyName !== "Assigning...") ? `<div style="font-size:12px; color:#4CAF50; font-weight:bold; margin-bottom:5px;">Currently Assigned: ${escapeHtml(o.deliveryBoyName)}</div>` : ''}
+                            <button class="btn-full" style="background:#2196F3;" onclick="assignDeliveryBoy('${o.id}')">Assign Boy &amp; Mark Delivery Boy Assigned</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        window.updateSingleStatus = async function(id) {
+            let s = document.getElementById(`statusSelect_${id}`).value;
+            let reason = document.getElementById(`declineReason_${id}`)?.value || "";
+            try {
+                await updateDoc(doc(db, "orders", id), { status: s, declineReason: reason });
+            } catch(e) { alert("Error: " + e.message); }
+        }
+
+        window.sendItemsToShop = async function(orderId, shortId, btnElem) {
+            const shopSelect = document.getElementById(`shopSelect_${orderId}`);
+            const shopId = shopSelect.value;
+            const shopPartner = shopPartners.find(s => s.id === shopId);
+            const shopName = shopPartner ? shopPartner.name : shopSelect.options[shopSelect.selectedIndex]?.text;
+            if(!shopId) return alert("Select a shop first!");
+
+            let selectedItems = []; let indicesToMark = [];
+            const checkboxes = document.querySelectorAll(`[id^="chk_${orderId}_"]`);
+            checkboxes.forEach((chk, index) => {
+                if(chk.checked && !chk.disabled) {
+                    selectedItems.push(JSON.parse(chk.value));
+                    indicesToMark.push(index); 
+                }
+            });
+
+            if(selectedItems.length === 0) return alert("Check at least one item to forward or shift!");
+            btnElem.innerText = "Forwarding..."; btnElem.disabled = true;
+
+            try {
+                const oDocRef = doc(db, "orders", orderId);
+                const oDoc = await getDoc(oDocRef);
+                if(oDoc.exists()) {
+                    const orderData = oDoc.data();
+                    const specialInstr = getSpecialInstructions(orderData);
+                    let updatedItems = [...(orderData.items || [])];
+                    indicesToMark.forEach(idx => {
+                        updatedItems[idx].forwarded = true;
+                        updatedItems[idx].status = "Sent to " + shopName;
+                        updatedItems[idx].shopId = shopId;
+                        updatedItems[idx].shopName = shopName;
+                    });
+
+                    await addDoc(collection(db, "shop_tasks"), {
+                        orderId: orderId, shortId: shortId, shopId: shopId, shopName: shopName, items: selectedItems, itemIndices: indicesToMark, specialInstructions: specialInstr, status: "Pending Pack", assignedAt: new Date().toISOString()
+                    });
+                    await updateDoc(oDocRef, { items: updatedItems });
+                }
+            } catch (error) { alert("Error: " + error.message); }
+            btnElem.innerText = "Forward / Shift Checked Items"; btnElem.disabled = false;
+        }
+
+        window.assignDeliveryBoy = async function(orderId) {
+            const dboySelect = document.getElementById(`dboySelect_${orderId}`);
+            const dboyId = dboySelect.value;
+            const dboyData = deliveryPartners.find(d => d.id === dboyId);
+            const dboyName = dboyData ? dboyData.name : dboySelect.options[dboySelect.selectedIndex]?.text;
+            const earnVal = parseFloat(document.getElementById(`dboyEarning_${orderId}`).value) || 0;
+
+            if(!dboyId) return alert("Select a rider first!");
+
+            try {
+                await updateDoc(doc(db, "orders", orderId), {
+                    deliveryBoyId: dboyId, deliveryBoyName: dboyName, deliveryBoyPhone: dboyData ? dboyData.phone : "", riderEarning: earnVal, status: "Delivery Boy Assigned", rejectedByRider: ""
+                });
+                alert(`Assigned to ${dboyName}!`);
+            } catch (error) { alert("Error: " + error.message); }
+        }
+
+        function classifyHistoryOrder(o) {
+            const st = (o.status || '').trim();
+            if (st === "Delivered" || st === "Order Complete") return "DELIVERED";
+            if (st === "Rider Accepted" || st === "Picked Up" || isOrderAcceptedByBothShopAndRider(o)) return "IN_PROGRESS";
+            if (st === "Rider Denied") return "RIDER_DENIED";
+            if (st === "Declined") return "DECLINED";
+            return "PENDING";
+        }
+
+        function populateRiderFilterOptions(ordersList) {
+            const sel = document.getElementById('filterRiderSelect');
+            const prev = sel.value;
+            const riderNames = [...new Set(ordersList.map(o => o.deliveryBoyName).filter(n => n && n !== "Assigning..." && n !== "-"))];
+            sel.innerHTML = `<option value="ALL">All Riders</option>` +
+                riderNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+            if (prev && [...sel.options].some(opt => opt.value === prev)) {
+                sel.value = prev;
+            }
+        }
+
+        window.fetchHistoryOrders = async function() {
+            const filterType = document.getElementById('histDateFilter').value;
+            const dates = getDateRange(filterType, 'hist');
+            if(!dates) return; 
+
+            const tbody = document.getElementById('histTableBody');
+            const wrap = document.getElementById('histTableWrap');
+            const msg = document.getElementById('histCreditMsg');
+            msg.style.display = 'block';
+            msg.innerText = "Fetching records... Please wait.";
+            
+            try {
+                const q = query(collection(db, "orders"), where("createdAt", ">=", dates.startISO), where("createdAt", "<=", dates.endISO), orderBy("createdAt", "desc"));
+                const snap = await getDocs(q);
+                fetchedHistoryOrders = [];
+                snap.forEach(docSnap => {
+                    fetchedHistoryOrders.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                populateRiderFilterOptions(fetchedHistoryOrders);
+                document.getElementById('histCountsArea').style.display = 'grid';
+                document.getElementById('histMultiFilterBar').style.display = 'flex';
+                wrap.style.display = 'block';
+                msg.style.display = 'none';
+
+                applyHistoryFilters();
+            } catch (error) {
+                if(error.message.includes("requires an index")) msg.innerHTML = `<b>Firebase Index Required!</b> Open console (F12) and click the link.`;
+                else alert(error.message);
+            }
+        }
+
+        window.applyHistoryFilters = function() {
+            const statusFilter = document.getElementById('filterStatusSelect').value;
+            const riderFilter = document.getElementById('filterRiderSelect').value;
+            const searchKw = (document.getElementById('filterSearchText').value || '').trim().toLowerCase();
+
+            let totalCnt = fetchedHistoryOrders.length;
+            let deliveredCnt = 0;
+            let inProgressCnt = 0;
+            let otherCnt = 0;
+
+            fetchedHistoryOrders.forEach(o => {
+                const bucket = classifyHistoryOrder(o);
+                if (bucket === "DELIVERED") deliveredCnt++;
+                else if (bucket === "IN_PROGRESS") inProgressCnt++;
+                else otherCnt++;
+            });
+
+            document.getElementById('cntTotalOrders').innerText = totalCnt;
+            document.getElementById('cntDeliveredOrders').innerText = deliveredCnt;
+            document.getElementById('cntInProgressOrders').innerText = inProgressCnt;
+            document.getElementById('cntOtherOrders').innerText = otherCnt;
+
+            const filtered = fetchedHistoryOrders.filter(o => {
+                const bucket = classifyHistoryOrder(o);
+                if (statusFilter !== "ALL" && bucket !== statusFilter) return false;
+                if (riderFilter !== "ALL" && (o.deliveryBoyName || "") !== riderFilter) return false;
+
+                if (searchKw) {
+                    const shortId = o.id.substring(o.id.length - 4).toLowerCase();
+                    const uName = (o.userName || '').toLowerCase();
+                    const uPhone = (o.userPhone || '').toLowerCase();
+                    const rName = (o.deliveryBoyName || '').toLowerCase();
+                    const shopNames = (o.items || []).map(i => (i.shopName || '').toLowerCase()).join(' ');
+                    const itemNames = (o.items || []).map(i => (i.name || '').toLowerCase()).join(' ');
+                    const instrText = getSpecialInstructions(o).toLowerCase();
+                    const matchesText =
+                        shortId.includes(searchKw) ||
+                        o.id.toLowerCase().includes(searchKw) ||
+                        uName.includes(searchKw) ||
+                        uPhone.includes(searchKw) ||
+                        rName.includes(searchKw) ||
+                        shopNames.includes(searchKw) ||
+                        itemNames.includes(searchKw) ||
+                        instrText.includes(searchKw);
+                    if (!matchesText) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById('histTableBody');
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-msg">No matching orders found for selected filters.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(o => {
+                const bucket = classifyHistoryOrder(o);
+                const specialInstr = getSpecialInstructions(o);
+                let dateStr = new Date(o.createdAt).toLocaleString('en-IN', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+                let badgeClass = bucket === "DELIVERED"
+                    ? "s-complete"
+                    : (bucket === "IN_PROGRESS" ? "s-active" : (bucket === "RIDER_DENIED" || bucket === "DECLINED" ? "s-denied" : "s-pending"));
+
+                const shopsUsed = [...new Set((o.items || []).map(i => i.shopName).filter(Boolean))].join(', ') || '-';
+                const riderUsed = (o.deliveryBoyName && o.deliveryBoyName !== "Assigning...") ? o.deliveryBoyName : 'Unassigned';
+
+                const itemsList = (o.items || []).map(i => `${i.qty}x ${escapeHtml(i.name)} (${escapeHtml(i.variant || '')})`).join('<br>');
+                const thumbsHtml = (o.items || []).slice(0, 6).map(i =>
+                    `<img src="${escapeHtml(i.imageUrl || FALLBACK_IMG)}" class="hist-thumb" onerror="this.src='${FALLBACK_IMG}'" title="${escapeHtml(i.name || '')}">`
+                ).join('');
+
+                tbody.innerHTML += `<tr>
+                    <td><input type="checkbox" class="bulk-chk" value="${o.id}"></td>
+                    <td><strong style="color:#ff3366;">#${o.id.substring(o.id.length-4).toUpperCase()}</strong></td>
+                    <td style="font-size:11px;">${escapeHtml(dateStr)}</td>
+                    <td>
+                        <strong>${escapeHtml(o.userName || '-')}</strong>
+                        <div style="font-size:11px; color:#777;">${escapeHtml(o.userPhone || '')}</div>
+                        ${specialInstr ? `<div class="special-instr-note" style="margin-top:5px; font-size:11px; padding:5px 8px;"><strong>विशेष निर्देश:</strong> ${escapeHtml(specialInstr)}</div>` : ''}
+                    </td>
+                    <td style="font-size:11px; max-width:220px;">
+                        <div>${itemsList || '-'}</div>
+                        <div class="hist-thumbs">${thumbsHtml}</div>
+                    </td>
+                    <td style="font-size:11px;"><div><strong>Shop:</strong> ${escapeHtml(shopsUsed)}</div><div><strong>Rider:</strong> ${escapeHtml(riderUsed)}</div></td>
+                    <td><strong>₹${o.totalAmount}</strong>${o.totalSavings ? `<div style="font-size:10px;color:#27ae60;">Saved ₹${o.totalSavings}</div>` : ''}</td>
+                    <td><span class="status-badge ${badgeClass}">${escapeHtml(o.status || '')}</span></td>
+                </tr>`;
+            });
+        }
+
+        window.resetHistoryFilters = function() {
+            document.getElementById('filterStatusSelect').value = 'ALL';
+            document.getElementById('filterRiderSelect').value = 'ALL';
+            document.getElementById('filterSearchText').value = '';
+            applyHistoryFilters();
+        }
+
+        window.toggleAllHist = function(source) { document.querySelectorAll('.bulk-chk').forEach(chk => chk.checked = source.checked); }
+
+        window.updateBulkStatus = async function() {
+            const newStatus = document.getElementById('bulkStatusSelect').value;
+            if(!newStatus) return alert("Select a status to apply!");
+            const selectedIds = [];
+            document.querySelectorAll('.bulk-chk').forEach(chk => { if(chk.checked) selectedIds.push(chk.value); });
+            if(selectedIds.length === 0) return alert("Please select at least one order.");
+            if(!confirm(`Mark ${selectedIds.length} orders as '${newStatus}'?`)) return;
+
+            let btn = document.querySelector('#viewHistory .btn-action');
+            btn.innerText = "Updating..."; btn.disabled = true;
+
+            try {
+                for(let id of selectedIds) { await updateDoc(doc(db, "orders", id), { status: newStatus }); }
+                alert("Bulk Update Successful!"); fetchHistoryOrders(); document.getElementById('selectAllHist').checked = false;
+            } catch(e) { alert("Error: " + e.message); }
+            btn.innerText = "Update Selected"; btn.disabled = false;
+        }
+
+        window.renderEarnings = async function() {
+            const filterType = document.getElementById('earnDateFilter').value;
+            const dates = getDateRange(filterType, 'earn');
+            if(!dates) return;
+
+            const tbody = document.getElementById('earnTableBody');
+            const dataArea = document.getElementById('earnDataArea');
+            const msg = document.getElementById('earnCreditMsg');
+            msg.innerText = "Calculating Net Profit... Please wait.";
+
+            try {
+                const q = query(collection(db, "orders"), where("createdAt", ">=", dates.startISO), where("createdAt", "<=", dates.endISO), orderBy("createdAt", "desc"));
+                const snap = await getDocs(q);
+                let totalRevenue = 0, totalProfit = 0, orderCount = 0;
+                tbody.innerHTML = ''; dataArea.style.display = 'block'; msg.style.display = 'none';
+                let validOrders = [];
+
+                snap.forEach(docSnap => {
+                    const o = {id: docSnap.id, ...docSnap.data()};
+                    if(o.status === "Order Complete") {
+                        orderCount++;
+                        let orderRev = o.totalAmount || 0; let orderCost = 0; (o.items || []).forEach(i => { orderCost += ((i.cost || 0) * i.qty); });
+                        let riderKamai = o.riderEarning || 0; let profit = orderRev - orderCost - riderKamai;
+                        totalRevenue += orderRev; totalProfit += profit;
+                        validOrders.push({...o, orderRev, orderCost, riderKamai, profit});
+                    }
+                });
+
+                document.getElementById('earnTotalOrders').innerText = orderCount;
+                document.getElementById('earnTotalRevenue').innerText = `₹${totalRevenue}`;
+                document.getElementById('earnNetProfit').innerText = `₹${totalProfit}`;
+
+                if(validOrders.length === 0) tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">No "Order Complete" data found for this date range.</td></tr>';
+                else {
+                    validOrders.forEach(o => {
+                        tbody.innerHTML += `<tr>
+                            <td>#${o.id.substring(o.id.length-4).toUpperCase()}</td>
+                            <td style="color:#2196F3; font-weight:bold;">₹${o.orderRev}</td>
+                            <td style="color:#ff9800;">₹${o.orderCost}</td>
+                            <td style="color:#e65100;">₹${o.riderKamai}</td>
+                            <td style="color:#4CAF50; font-weight:bold;">+₹${o.profit}</td>
+                        </tr>`;
+                    });
+                }
+            } catch(e) {
+                if(e.message.includes("requires an index")) { msg.innerHTML = `<b>Firebase Index Required!</b> Open console.`; msg.style.display = 'block'; }
+                else alert(e.message);
+            }
+        }
+    </script>
+</body>
+</html>
