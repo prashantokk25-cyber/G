@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grozec - Main Dashboard</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f7f6; margin: 0; padding: 20px; color: #333; }
+        .header { text-align: center; margin-bottom: 20px; color: #7ac142; }
+        
+        /* Login Screen */
+        #loginScreen { max-width: 350px; margin: 100px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        .submit-btn { background-color: #7ac142; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; width: 100%; font-weight: bold; }
+        
+        /* Dashboard */
+        #dashboardScreen { display: none; max-width: 800px; margin: 0 auto; text-align: center; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 30px; }
+        .dash-card { background: white; padding: 30px 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; font-weight: bold; color: #1a4d2e; text-decoration: none; display: block; border: 2px solid transparent; }
+        .dash-card:hover { border-color: #7ac142; transform: translateY(-5px); }
+        
+        .logout-btn { background-color: #ff3366; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; float: right; }
+        .msg { font-size: 13px; margin-top: 10px; text-align: center; color: red; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Grozec Admin Panel</h1>
+    </div>
+
+    <div id="loginScreen">
+        <h2 style="text-align:center; color:#1a4d2e;">Admin Login</h2>
+        <div class="form-group"><input type="email" id="loginEmail" placeholder="Email" required></div>
+        <div class="form-group"><input type="password" id="loginPass" placeholder="Password" required></div>
+        <button class="submit-btn" id="loginBtn">Login</button>
+        <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <div id="dashboardScreen">
+        <button class="logout-btn" id="logoutBtn">Logout</button>
+        <h2>Welcome to Dashboard</h2>
+        <p>Select a module to manage your app.</p>
+        
+        <div class="grid-container">
+            <a href="category.html" class="dash-card">📂 Manage Categories</a>
+            <a href="product.html" class="dash-card">📦 Manage Products</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCnqH9wLJ7ff6e6RE7zGye-3lNLYWW1MSI",
+            authDomain: "grozec-new.firebaseapp.com",
+            projectId: "grozec-new",
+            storageBucket: "grozec-new.firebasestorage.app",
+            messagingSenderId: "368959152765",
+            appId: "1:368959152765:web:17f96ff5f334bc8925c714"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Security Guard: Check if already logged in
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // Check if user is admin
+                const q = query(collection(db, "admins"), where("email", "==", user.email));
+                const snap = await getDocs(q);
+                if (!snap.empty) {
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('dashboardScreen').style.display = 'block';
+                } else {
+                    signOut(auth);
+                }
+            } else {
+                document.getElementById('loginScreen').style.display = 'block';
+                document.getElementById('dashboardScreen').style.display = 'none';
+            }
+        });
+
+        // Login Action
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const email = document.getElementById('loginEmail').value.toLowerCase().trim();
+            const pass = document.getElementById('loginPass').value;
+            const loginMsg = document.getElementById('loginMsg');
+            loginMsg.textContent = "Checking...";
+            
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                // Auth state observer will handle the redirect
+            } catch (error) {
+                loginMsg.textContent = "Error: Invalid credentials!";
+            }
+        });
+
+        // Logout Action
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            signOut(auth);
+        });
+    </script>
+</body>
+</html>
